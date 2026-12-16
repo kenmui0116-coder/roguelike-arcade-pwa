@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const INCLUDE_EXTS = new Set(['.html', '.js', '.json', '.css', '.svg', '.png']);
+const INCLUDE_EXTS = new Set(['.html', '.js', '.json', '.css', '.svg', '.png', '.webp', '.jpg']);
 const EXCLUDE_DIRS = new Set(['.git', 'node_modules', 'scripts', 'docs', 'tmp']);
 const EXCLUDE_FILES = new Set(['sw.js', 'package.json', 'package-lock.json']);
 

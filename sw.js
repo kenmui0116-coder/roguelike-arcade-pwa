@@ -2,7 +2,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'rla-';
-const CACHE_NAME = "rla-9b38164-6a0fea14c5";
+const CACHE_NAME = "rla-9ac6d3d-31f3025c82";
 const PRECACHE_URLS = [
   "./",
   "./games-manifest.json",

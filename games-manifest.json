@@ -1,6 +1,6 @@
 {
-  "hubVersion": "0.1.0",
-  "updatedAt": "2026-12-16T10:05:00Z",
+  "hubVersion": "0.2.0",
+  "updatedAt": "2026-12-16T10:36:00Z",
   "games": [
     {
       "id": "survivor",
@@ -12,9 +12,10 @@
       "orientationHint": "直屏單手 / 橫屏雙手",
       "accent": "#22d3ee",
       "accentAlt": "#e879f9",
+      "cover": "./assets/hub/survivor.webp",
       "path": "./games/survivor/index.html",
-      "status": "coming_soon",
-      "statusLabel": "籌備中（即將啟動 S01）",
+      "status": "expanding",
+      "statusLabel": "引擎核心完成（S02–S05 衝刺中）",
       "steps": "S01–S05",
       "highlights": [
         "不限時長無盡生存衝紀錄",
@@ -32,9 +33,10 @@
       "orientationHint": "直屏單手 / iPad 寬視野",
       "accent": "#f59e0b",
       "accentAlt": "#ef4444",
+      "cover": "./assets/hub/dungeon.webp",
       "path": "./games/dungeon/index.html",
       "status": "coming_soon",
-      "statusLabel": "排程中（S06–S09）",
+      "statusLabel": "批次解鎖（S06–S09）",
       "steps": "S06–S09",
       "highlights": [
         "點格自動尋路・遇敵自動停步",
@@ -52,9 +54,10 @@
       "orientationHint": "直屏 / iPad 左右分欄",
       "accent": "#fbbf24",
       "accentAlt": "#a855f7",
+      "cover": "./assets/hub/kingdom.webp",
       "path": "./games/kingdom/index.html",
       "status": "coming_soon",
-      "statusLabel": "排程中（S10–S16）",
+      "statusLabel": "批次解鎖（S10–S16）",
       "steps": "S10–S16",
       "highlights": [
         "12 位風格迥異國王（84 張專屬卡＋12 主堡技）",
@@ -72,9 +75,10 @@
       "orientationHint": "7×5 黃金網格 / iPad 雙欄",
       "accent": "#34d399",
       "accentAlt": "#38bdf8",
+      "cover": "./assets/hub/backpack.webp",
       "path": "./games/backpack/index.html",
       "status": "coming_soon",
-      "statusLabel": "排程中（S17–S24）",
+      "statusLabel": "批次解鎖（S17–S24）",
       "steps": "S17–S24",
       "highlights": [
         "30–45 分鐘深局：18 勝冠軍賽＋第 8 回合轉職",

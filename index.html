@@ -197,6 +197,16 @@
       border-color: color-mix(in srgb, var(--accent) 55%, transparent);
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
+    .card-cover {
+      width: calc(100% + 36px);
+      height: 132px;
+      margin: -18px -18px 2px;
+      object-fit: cover;
+      display: block;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7));
+    }
+    .card-cover.hidden { display: none; }
     .card-top {
       display: flex;
       align-items: flex-start;
@@ -487,7 +497,12 @@
           const ctaText = g.status === 'coming_soon' ? '查看進度 →' : (sum.hasActiveRun ? '繼續戰局 →' : '開始遊玩 →');
           const hiItems = (g.highlights || []).map((t) => '<li>' + t + '</li>').join('');
 
+          const coverHtml = g.cover
+            ? '<img class="card-cover" src="' + g.cover + '" alt="' + g.title + '" loading="lazy" onerror="this.classList.add(\'hidden\')">'
+            : '';
+
           a.innerHTML =
+            coverHtml +
             '<div class="card-top">' +
               '<div class="card-title-wrap">' +
                 '<div class="card-glyph">' + (GLYPHS[g.id] || '') + '</div>' +

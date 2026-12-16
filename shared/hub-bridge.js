@@ -408,7 +408,110 @@
     return { ok: true, imported };
   }
 
+  function createAssetManager(gameId, baseRelPath) {
+    const base = baseRelPath || ('../../assets/' + gameId + '/');
+    const images = Object.create(null);
+    let manifest = { sprites: {}, backgrounds: {}, ui: {} };
+    let ready = false;
+
+    function loadImg(key, relFile) {
+      return new Promise(function (resolve) {
+        if (typeof Image === 'undefined') { resolve(false); return; }
+        const img = new Image();
+        img.decoding = 'async';
+        img.onload = function () { images[key] = img; resolve(true); };
+        img.onerror = function () { resolve(false); };
+        img.src = base + relFile;
+      });
+    }
+
+    async function preload() {
+      if (typeof fetch !== 'function') { ready = true; return manifest; }
+      try {
+        const res = await fetch(base + 'art-manifest.json', { cache: 'no-cache' });
+        if (res && res.ok) {
+          const data = await res.json();
+          if (data && typeof data === 'object') manifest = data;
+          const jobs = [];
+          for (const group of ['sprites', 'backgrounds', 'ui']) {
+            const map = manifest[group];
+            if (!map || typeof map !== 'object') continue;
+            for (const key of Object.keys(map)) {
+              const entry = map[key];
+              const file = typeof entry === 'string' ? entry : (entry && entry.file);
+              if (file) jobs.push(loadImg(group + ':' + key, file));
+            }
+          }
+          await Promise.all(jobs);
+        }
+      } catch (e) {
+        // Manifest optional until Nano Banana art is ingested
+      }
+      ready = true;
+      return manifest;
+    }
+
+    function get(group, key) {
+      return images[group + ':' + key] || null;
+    }
+
+    function drawBackground(ctx, key, w, h, alpha) {
+      const img = get('backgrounds', key);
+      if (!img || !ctx) return false;
+      ctx.save();
+      if (typeof alpha === 'number') ctx.globalAlpha = alpha;
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+      ctx.restore();
+      return true;
+    }
+
+    function drawSprite(ctx, key, x, y, size, opts) {
+      const img = get('sprites', key);
+      if (!img || !ctx) return false;
+      const o = opts || {};
+      const t = typeof o.time === 'number' ? o.time : 0;
+      const bob = o.bob ? Math.sin(t * (o.bobSpeed || 5)) * (o.bobAmp || 2.5) : 0;
+      const breathe = o.breathe ? 1 + Math.sin(t * 4.2) * 0.045 : 1;
+      const flipX = o.flipX ? -1 : 1;
+      const rot = typeof o.rotation === 'number' ? o.rotation : 0;
+      const w = (o.width || size) * breathe;
+      const h = (o.height || size) * (2 - breathe);
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      if (rot) ctx.rotate(rot);
+      if (flipX < 0) ctx.scale(-1, 1);
+      if (typeof o.alpha === 'number') ctx.globalAlpha = o.alpha;
+      if (o.glow) {
+        ctx.shadowColor = o.glow;
+        ctx.shadowBlur = o.glowBlur || 12;
+      }
+      if (o.hitFlash) {
+        if ('filter' in ctx) ctx.filter = 'brightness(2.2) contrast(1.15)';
+        ctx.shadowColor = '#ffffff';
+        ctx.shadowBlur = 16;
+      }
+      ctx.drawImage(img, -w * 0.5, -h * 0.5, w, h);
+      ctx.restore();
+      return true;
+    }
+
+    return {
+      preload,
+      get,
+      has: function (group, key) { return !!get(group, key); },
+      isReady: function () { return ready; },
+      drawBackground,
+      drawSprite,
+      getManifest: function () { return manifest; }
+    };
+  }
+
   global.RL_REGISTER = registerPart;
+  global.RL_ASSETS = { create: createAssetManager };
   global.RL_BRIDGE = {
     STORAGE_PREFIX,
     KNOWN_GAMES,
@@ -428,6 +531,7 @@
     getAllSummaries,
     exportAllCode,
     parseImportCode,
-    applyImportData
+    applyImportData,
+    createAssetManager
   };
 })(typeof window !== 'undefined' ? window : globalThis);

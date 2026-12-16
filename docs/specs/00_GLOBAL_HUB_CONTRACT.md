@@ -91,3 +91,13 @@
 - 每步只輸出 1 個目標檔，行數控制：引擎步 ≤ 800 行、資料步 400–600 行。
 - 檔頭照抄 `STEP / ATTEMPT / PROTOCOL_REV / TARGET_PATH`，完整代碼夾於 `<<<BEGIN_FILE: path>>>` 與 `<<<END_FILE>>>` 之間（勿在哨兵內加 ``` 反引號）。
 - 嚴禁 `TODO`、`...`（註解省略）、`省略`、`其餘同理`、`同上`、`以此類推`。
+
+## 8. Nano Banana 插畫貼圖與微動畫整合合約（`RL_ASSETS`）
+所有前端渲染頁（`S02`、`S07`、`S11`、`S18`）**不可只畫枯燥純色圓點／方塊**，必須同時支援「Nano Banana 插畫貼圖渲染」與「高質感程序動畫回退」：
+1. **啟動預載**：建立 `const assets = window.RL_ASSETS.create(gameId); assets.preload();`（自動嘗試載入 `../../assets/<gameId>/art-manifest.json`，若尚未生圖則靜默回退，絕不報錯）。
+2. **背景與角色繪製**：
+   - 背景優先呼叫 `assets.drawBackground(ctx, bgKey, w, h, alpha)`；回傳 `false` 時才畫精緻暗紋／漸層背景。
+   - 角色／國王／Boss／怪物／裝備優先呼叫 `assets.drawSprite(ctx, spriteKey, x, y, size, { time, bob: true, breathe: true, flipX, hitFlash, glow })`；回傳 `false` 時才繪製多層發光 Canvas 造型（絕非單色圓點）。
+   - 選擇角色／國王／職業的 UI 卡片若 `assets.get('sprites', id)` 存在，顯示該立繪縮圖。
+3. **必備畫面動感（Game Juice）**：所有 4 隻遊戲必須具備粒子拖尾、擊中閃白、受擊輕微螢幕震動（Screen Shake）、傷害／暴擊彈跳浮字、升級／合成光環脈衝動畫。
+
