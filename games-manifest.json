@@ -1,0 +1,86 @@
+{
+  "hubVersion": "0.1.0",
+  "updatedAt": "2026-12-16T10:05:00Z",
+  "games": [
+    {
+      "id": "survivor",
+      "order": 1,
+      "title": "霓虹清道夫",
+      "subtitle": "Cyber Survivor",
+      "genre": "無盡動作割草・彈幕",
+      "theme": "賽博霓虹終端",
+      "orientationHint": "直屏單手 / 橫屏雙手",
+      "accent": "#22d3ee",
+      "accentAlt": "#e879f9",
+      "path": "./games/survivor/index.html",
+      "status": "coming_soon",
+      "statusLabel": "籌備中（即將啟動 S01）",
+      "steps": "S01–S05",
+      "highlights": [
+        "不限時長無盡生存衝紀錄",
+        "5 機體・16 主動武器・14 被動・12 超武進化",
+        "每 2–3 分鐘祭壇詛咒抉擇・每 5 分鐘巨型 Boss"
+      ]
+    },
+    {
+      "id": "dungeon",
+      "order": 2,
+      "title": "微光地窖",
+      "subtitle": "Torchbound",
+      "genre": "傳統網格回合制地牢",
+      "theme": "暗黑像素奇幻",
+      "orientationHint": "直屏單手 / iPad 寬視野",
+      "accent": "#f59e0b",
+      "accentAlt": "#ef4444",
+      "path": "./games/dungeon/index.html",
+      "status": "coming_soon",
+      "statusLabel": "排程中（S06–S09）",
+      "steps": "S06–S09",
+      "highlights": [
+        "點格自動尋路・遇敵自動停步",
+        "4 職業・12 層 4 大生態系＋無盡深淵",
+        "火把戰爭迷霧・詞條裝備融合・飛升難度"
+      ]
+    },
+    {
+      "id": "kingdom",
+      "order": 3,
+      "title": "十二王紀元",
+      "subtitle": "Twelve Crowns",
+      "genre": "九宮格建城・軍團自動戰",
+      "theme": "奇幻 × 科技跨界混搭",
+      "orientationHint": "直屏 / iPad 左右分欄",
+      "accent": "#fbbf24",
+      "accentAlt": "#a855f7",
+      "path": "./games/kingdom/index.html",
+      "status": "coming_soon",
+      "statusLabel": "排程中（S10–S16）",
+      "steps": "S10–S16",
+      "highlights": [
+        "12 位風格迥異國王（84 張專屬卡＋12 主堡技）",
+        "30–45 分鐘深局：36 年戰役＋外交掠奪卡池",
+        "3×3→6×6 擴地・同格升星・鄰格光環聯動"
+      ]
+    },
+    {
+      "id": "backpack",
+      "order": 4,
+      "title": "行囊激鬥",
+      "subtitle": "Pocket Brawl",
+      "genre": "背包整理・星位聯動合成",
+      "theme": "奇幻冒險者工坊",
+      "orientationHint": "7×5 黃金網格 / iPad 雙欄",
+      "accent": "#34d399",
+      "accentAlt": "#38bdf8",
+      "path": "./games/backpack/index.html",
+      "status": "coming_soon",
+      "statusLabel": "排程中（S17–S24）",
+      "steps": "S17–S24",
+      "highlights": [
+        "30–45 分鐘深局：18 勝冠軍賽＋第 8 回合轉職",
+        "5 職業・10 子職業・90 件裝備・30 條合成公式",
+        "離線 AI 流派庫＋本地歷史幽靈對手"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f19">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="肉鴿遊樂場">
+  <title>Roguelike Arcade｜四合一肉鴿遊樂場</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
+  <style>
+    :root {
+      --bg-0: #080c14;
+      --bg-1: #0f172a;
+      --bg-2: #162033;
+      --border: rgba(148, 163, 184, 0.18);
+      --text-0: #f8fafc;
+      --text-1: #cbd5e1;
+      --text-2: #94a3b8;
+      --cyan: #22d3ee;
+      --amber: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 15% 0%, #162344 0%, var(--bg-0) 48%, #060910 100%);
+      color: var(--text-0);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body {
+      padding: calc(env(safe-area-inset-top, 0px) + 16px)
+               calc(env(safe-area-inset-right, 0px) + 16px)
+               calc(env(safe-area-inset-bottom, 0px) + 28px)
+               calc(env(safe-area-inset-left, 0px) + 16px);
+    }
+    .shell { max-width: 1040px; margin: 0 auto; }
+
+    /* Update Banner */
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.18), rgba(168, 85, 247, 0.18));
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      font-size: 13px;
+    }
+    .update-banner.show { display: flex; }
+
+    /* Header */
+    .hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 8px 24px rgba(34, 211, 238, 0.22);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(20px, 4.8vw, 28px);
+      letter-spacing: 0.4px;
+      line-height: 1.15;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-2);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-0);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { border-color: rgba(148, 163, 184, 0.45); background: rgba(30, 41, 59, 0.88); }
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      border-color: transparent;
+      color: #ffffff;
+    }
+    .btn-small { padding: 6px 11px; font-size: 12px; border-radius: 10px; }
+
+    /* Notice strip */
+    .ios-tip {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .ios-tip.show { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .ios-tip button {
+      background: none;
+      border: none;
+      color: #fde68a;
+      font-size: 16px;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+
+    /* Summary Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 640px) {
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    }
+    .stat-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+    }
+    .stat-label { font-size: 11px; color: var(--text-2); margin-bottom: 4px; }
+    .stat-val { font-size: 17px; font-weight: 700; letter-spacing: 0.2px; }
+
+    /* Game Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 720px) {
+      .games-grid { grid-template-columns: 1fr; }
+    }
+    .game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-radius: var(--radius);
+      background: linear-gradient(160deg, rgba(22, 32, 51, 0.92), rgba(11, 16, 29, 0.95));
+      border: 1px solid var(--border);
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .game-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-alt));
+    }
+    .game-card:active { transform: scale(0.985); }
+    .game-card:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-title-wrap { display: flex; align-items: center; gap: 11px; }
+    .card-glyph {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      flex-shrink: 0;
+    }
+    .card-title { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.2; }
+    .card-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text-1);
+    }
+    .badge-live {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.5);
+      color: #6ee7b7;
+    }
+    .badge-slice {
+      background: rgba(34, 211, 238, 0.16);
+      border-color: rgba(34, 211, 238, 0.5);
+      color: #67e8f9;
+    }
+    .badge-resume {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(251, 113, 133, 0.55);
+      color: #fda4af;
+      margin-left: 6px;
+    }
+    .card-meta-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--text-1);
+    }
+    .tag {
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .highlights {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--text-1);
+      line-height: 1.55;
+    }
+    .card-progress {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .card-cta {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 13px;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-2);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(6px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(560px, 100%);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 18px; }
+    .modal p { margin: 0 0 12px; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+    .modal textarea {
+      width: 100%;
+      min-height: 112px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #080c14;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+    }
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .msg { font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+    .msg.ok { color: var(--emerald); }
+    .msg.err { color: var(--rose); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div id="updateBanner" class="update-banner" role="status">
+      <span>發現新版本已就緒，立即重新載入以套用最新遊戲與內容包。</span>
+      <button id="applyUpdateBtn" class="btn btn-primary btn-small" type="button">立即更新</button>
+    </div>
+
+    <header class="hero">
+      <div class="brand">
+        <img class="brand-icon" src="./icons/icon.svg" alt="Roguelike Arcade">
+        <div>
+          <h1>Roguelike Arcade</h1>
+          <p>四合一離線肉鴿遊樂場・iPhone &amp; iPad 觸控專精</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="backupBtn" class="btn" type="button">存檔備份碼</button>
+        <button id="checkUpdateBtn" class="btn" type="button">檢查更新</button>
+      </div>
+    </header>
+
+    <div id="iosTip" class="ios-tip">
+      <div>
+        <strong>iPhone / iPad 建議「加入主畫面」：</strong>點 Safari 分享掣 →「加入主畫面」，可全螢幕離線玩並避開 Safari 7 日未開清快取規則。<br>
+        <span style="opacity:0.85">注意：Safari 分頁與主畫面 App 的本機存檔各自獨立；切換前建議先用上方「存檔備份碼」匯出。</span>
+      </div>
+      <button id="closeIosTip" type="button" aria-label="關閉提示">✕</button>
+    </div>
+
+    <section class="stats-bar" aria-label="總覽數據">
+      <div class="stat-box">
+        <div class="stat-label">累積遊玩局數</div>
+        <div id="statRuns" class="stat-val">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">總通關次數</div>
+        <div id="statWins" class="stat-val">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">合集存檔容量</div>
+        <div id="statStorage" class="stat-val">0 KB</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">PWA 版本 / 狀態</div>
+        <div id="statVersion" class="stat-val">v0.1.0</div>
+      </div>
+    </section>
+
+    <main id="gamesGrid" class="games-grid" aria-label="遊戲列表"></main>
+
+    <footer>
+      <span id="swStatus">離線引擎初始化中…</span>
+      <span>提示：iPhone 撥動側面靜音掣會令 Web Audio 靜音</span>
+    </footer>
+  </div>
+
+  <!-- Save Export / Import Modal -->
+  <div id="backupModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+    <div class="modal">
+      <h2 id="backupTitle">全合集存檔備份與還原</h2>
+      <p>涵蓋本合集 4 隻遊戲（<code>rl_hub_v1_*</code>），內建校驗碼防止複製截斷。跨裝置（iPhone ↔ iPad）或清快取前可隨時備份。</p>
+      <textarea id="backupTextarea" placeholder="點擊下方「產生備份碼」以匯出，或直接貼上 RLA1:... 備份碼以還原"></textarea>
+      <div id="backupMsg" class="msg"></div>
+      <div class="modal-actions">
+        <button id="genBackupBtn" class="btn" type="button">產生並複製備份碼</button>
+        <button id="verifyImportBtn" class="btn btn-primary" type="button">驗證並還原</button>
+        <button id="closeBackupBtn" class="btn" type="button">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./shared/hub-bridge.js"></script>
+  <script>
+    'use strict';
+    (function initHub() {
+      const bridge = window.RL_BRIDGE;
+      const gridEl = document.getElementById('gamesGrid');
+      const swStatusEl = document.getElementById('swStatus');
+      const statVersionEl = document.getElementById('statVersion');
+      const updateBanner = document.getElementById('updateBanner');
+      let waitingWorker = null;
+      let swRegistration = null;
+
+      const GLYPHS = {
+        survivor: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="#e879f9" stroke="none"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+        dungeon: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M12 3c3.5 4.2 5.5 7.4 5.5 10.5a5.5 5.5 0 1 1-11 0C6.5 10.4 8.5 7.2 12 3z" fill="#f59e0b"/><path d="M12 8.5c1.8 2.2 2.8 3.9 2.8 5.5a2.8 2.8 0 1 1-5.6 0c0-1.6 1-3.3 2.8-5.5z" fill="#fef3c7"/></svg>',
+        kingdom: '<svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24"><path d="M3 18l2-9 5 4 2-6 2 6 5-4 2 9H3z"/></svg>',
+        backpack: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="8" width="14" height="12" rx="3"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 13h6"/></svg>'
+      };
+
+      // iOS standalone tip
+      const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const tipDismissed = sessionStorage.getItem('rla_ios_tip_dismissed') === '1';
+      if (isIOS && !isStandalone && !tipDismissed) {
+        document.getElementById('iosTip').classList.add('show');
+      }
+      document.getElementById('closeIosTip').addEventListener('click', () => {
+        document.getElementById('iosTip').classList.remove('show');
+        sessionStorage.setItem('rla_ios_tip_dismissed', '1');
+      });
+
+      // Request persistent storage silently on first interaction
+      function tryPersistStorage() {
+        if (navigator.storage && typeof navigator.storage.persist === 'function') {
+          navigator.storage.persist().catch(() => {});
+        }
+      }
+      window.addEventListener('pointerdown', tryPersistStorage, { once: true, passive: true });
+
+      function renderSummaryStats() {
+        const summaries = bridge.getAllSummaries();
+        let totalRuns = 0;
+        let totalWins = 0;
+        for (const id of Object.keys(summaries)) {
+          totalRuns += Number(summaries[id].totalRuns || 0);
+          totalWins += Number(summaries[id].wins || 0);
+        }
+        const storage = bridge.getStorageStats();
+        document.getElementById('statRuns').textContent = String(totalRuns);
+        document.getElementById('statWins').textContent = String(totalWins);
+        document.getElementById('statStorage').textContent = (storage.totalBytes / 1024).toFixed(1) + ' KB';
+        return summaries;
+      }
+
+      function badgeClassFor(status) {
+        if (status === 'live_v1') return 'badge badge-live';
+        if (status === 'vertical_slice' || status === 'expanding') return 'badge badge-slice';
+        return 'badge';
+      }
+
+      function renderGames(manifest, summaries) {
+        gridEl.innerHTML = '';
+        for (const g of manifest.games) {
+          const sum = summaries[g.id] || bridge.defaultState(g.id).summary;
+          const a = document.createElement('a');
+          a.className = 'game-card';
+          a.href = g.path;
+          a.style.setProperty('--accent', g.accent);
+          a.style.setProperty('--accent-alt', g.accentAlt);
+
+          const resumeHtml = sum.hasActiveRun ? '<span class="badge badge-resume">可續玩</span>' : '';
+          const ctaText = g.status === 'coming_soon' ? '查看進度 →' : (sum.hasActiveRun ? '繼續戰局 →' : '開始遊玩 →');
+          const hiItems = (g.highlights || []).map((t) => '<li>' + t + '</li>').join('');
+
+          a.innerHTML =
+            '<div class="card-top">' +
+              '<div class="card-title-wrap">' +
+                '<div class="card-glyph">' + (GLYPHS[g.id] || '') + '</div>' +
+                '<div>' +
+                  '<h2 class="card-title">' + g.order + '. ' + g.title + '</h2>' +
+                  '<div class="card-sub">' + g.subtitle + '・' + g.genre + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div><span class="' + badgeClassFor(g.status) + '">' + g.statusLabel + '</span>' + resumeHtml + '</div>' +
+            '</div>' +
+            '<div class="card-meta-tags">' +
+              '<span class="tag">' + g.theme + '</span>' +
+              '<span class="tag">' + g.orientationHint + '</span>' +
+              '<span class="tag">步驟 ' + g.steps + '</span>' +
+            '</div>' +
+            '<ul class="highlights">' + hiItems + '</ul>' +
+            '<div class="card-progress">' +
+              '<span>紀錄：' + (sum.bestLabel || '尚未遊玩') + '｜勝 ' + (sum.wins || 0) + ' / 局 ' + (sum.totalRuns || 0) + '</span>' +
+              '<span class="card-cta">' + ctaText + '</span>' +
+            '</div>';
+          gridEl.appendChild(a);
+        }
+      }
+
+      async function bootManifest() {
+        const summaries = renderSummaryStats();
+        try {
+          const res = await fetch('./games-manifest.json', { cache: 'no-cache' });
+          const manifest = await res.json();
+          statVersionEl.textContent = 'v' + (manifest.hubVersion || '0.1.0');
+          renderGames(manifest, summaries);
+        } catch (err) {
+          gridEl.innerHTML = '<div class="stat-box">載入遊戲目錄失敗：' + err.message + '</div>';
+        }
+      }
+
+      // Service Worker Registration (strictly scoped to ./sw.js)
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then((reg) => {
+          swRegistration = reg;
+          if (reg.waiting) {
+            waitingWorker = reg.waiting;
+            updateBanner.classList.add('show');
+          }
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                waitingWorker = nw;
+                updateBanner.classList.add('show');
+              }
+            });
+          });
+          swStatusEl.textContent = '離線快取就緒（範圍：/roguelike-arcade-pwa/）';
+          const active = reg.active;
+          if (active) {
+            const ch = new MessageChannel();
+            ch.port1.onmessage = (ev) => {
+              if (ev.data && ev.data.cacheName) {
+                swStatusEl.textContent = '離線快取就緒（' + ev.data.cacheName + '）';
+              }
+            };
+            active.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
+          }
+        }).catch(() => {
+          swStatusEl.textContent = '目前為線上模式（未啟用離線快取）';
+        });
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          window.location.reload();
+        });
+      } else {
+        swStatusEl.textContent = '此瀏覽器不支援 Service Worker';
+      }
+
+      document.getElementById('applyUpdateBtn').addEventListener('click', () => {
+        if (waitingWorker) {
+          waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        } else {
+          window.location.reload();
+        }
+      });
+
+      document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('checkUpdateBtn');
+        btn.textContent = '檢查中…';
+        try {
+          if (swRegistration) {
+            await swRegistration.update();
+            if (swRegistration.waiting) {
+              waitingWorker = swRegistration.waiting;
+              updateBanner.classList.add('show');
+              btn.textContent = '發現新版！';
+            } else {
+              btn.textContent = '已是最新 ✓';
+            }
+          } else {
+            window.location.reload();
+          }
+        } catch {
+          btn.textContent = '檢查失敗';
+        }
+        setTimeout(() => { btn.textContent = '檢查更新'; }, 2200);
+      });
+
+      // Backup modal
+      const modal = document.getElementById('backupModal');
+      const textarea = document.getElementById('backupTextarea');
+      const msgEl = document.getElementById('backupMsg');
+      let pendingImport = null;
+
+      function setMsg(text, ok) {
+        msgEl.textContent = text;
+        msgEl.className = 'msg ' + (ok ? 'ok' : 'err');
+      }
+
+      document.getElementById('backupBtn').addEventListener('click', () => {
+        pendingImport = null;
+        document.getElementById('verifyImportBtn').textContent = '驗證並還原';
+        textarea.value = bridge.exportAllCode();
+        setMsg('已讀取目前本機存檔碼，可按「產生並複製備份碼」複製保存。', true);
+        modal.classList.add('open');
+      });
+
+      document.getElementById('closeBackupBtn').addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('open');
+      });
+
+      document.getElementById('genBackupBtn').addEventListener('click', async () => {
+        const code = bridge.exportAllCode();
+        textarea.value = code;
+        textarea.select();
+        try {
+          await navigator.clipboard.writeText(code);
+          setMsg('已複製最新備份碼到剪貼簿（長度 ' + code.length + ' 字元）。', true);
+        } catch {
+          setMsg('已產生備份碼，請長按文字框全選複製。', true);
+        }
+      });
+
+      document.getElementById('verifyImportBtn').addEventListener('click', () => {
+        const btn = document.getElementById('verifyImportBtn');
+        if (pendingImport) {
+          const res = bridge.applyImportData(pendingImport);
+          pendingImport = null;
+          btn.textContent = '驗證並還原';
+          if (res.ok) {
+            setMsg('還原完成！已匯入：' + (res.imported.join(', ') || '無紀錄') + '。', true);
+            bootManifest();
+          } else {
+            setMsg('寫入本機存檔失敗，請檢查瀏覽器儲存空間。', false);
+          }
+          return;
+        }
+        const parsed = bridge.parseImportCode(textarea.value);
+        if (!parsed.ok) {
+          setMsg(parsed.error, false);
+          return;
+        }
+        const keys = Object.keys(parsed.data.games || {});
+        pendingImport = parsed.data;
+        btn.textContent = '確認覆蓋現有存檔';
+        setMsg('校驗通過（匯出時間：' + (parsed.data.exportedAt || '未知') + '，包含遊戲：' + (keys.join(', ') || '無') + '）。再按一次「確認覆蓋現有存檔」執行。', true);
+      });
+
+      bootManifest();
+    })();
+  </script>
+</body>
+</html>

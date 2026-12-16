@@ -1,0 +1,33 @@
+{
+  "id": "/roguelike-arcade-pwa/",
+  "name": "Roguelike Arcade｜四合一肉鴿遊樂場",
+  "short_name": "肉鴿遊樂場",
+  "description": "專為 iPhone 與 iPad 打造的四合一離線 Roguelite 合集：霓虹清道夫、微光地窖、十二王紀元、行囊激鬥。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0f19",
+  "theme_color": "#0b0f19",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

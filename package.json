@@ -1,0 +1,14 @@
+{
+  "name": "roguelike-arcade-pwa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "4-in-1 Mobile/iPad Roguelite PWA Arcade",
+  "scripts": {
+    "build:sw": "node scripts/build-sw.mjs",
+    "qa": "node scripts/qa-runner.mjs"
+  },
+  "devDependencies": {
+    "acorn": "^8.14.0",
+    "ajv": "^8.17.1"
+  }
+}
