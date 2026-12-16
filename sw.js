@@ -2,7 +2,7 @@
 'use strict';
 
 const CACHE_PREFIX = 'rla-';
-const CACHE_NAME = "rla-v2-a52e298-cafb6cb58e";
+const CACHE_NAME = "rla-v2-37a77bb-eef5e9e160";
 const SHELL_URLS = [
   "./",
   "./index.html",

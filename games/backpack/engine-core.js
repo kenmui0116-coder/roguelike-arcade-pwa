@@ -297,7 +297,52 @@
   }
 
 
+
+
+  var MAX_UNDO = 15;
+
+
+  function getFallbackV2Ext() {
+    return {
+      schemaVersion: 1,
+      bagTileMap: {
+        bag_leather: "bag_cell_leather",
+        bag_stamina: "bag_cell_stamina",
+        bag_haste: "bag_cell_haste",
+        bag_armor: "bag_cell_armor",
+        bag_venom: "bag_cell_potion",
+        bag_vamp: "bag_cell_flame",
+        bag_crit: "bag_cell_haste",
+        bag_double: "bag_cell_haste",
+        bag_merchant: "bag_cell_leather",
+        bag_herb: "bag_cell_potion",
+        bag_flame: "bag_cell_flame",
+        bag_vital: "bag_cell_stamina"
+      },
+      spriteOverrides: {},
+      subclassBadges: {},
+      gemEffects: {
+        bp38: { id: "bp38", name: "粗鍛磨刀石", color: "#b0b8c1", shortLabel: "銳刃", weaponDesc: "傷害 +3、暴擊率 +6%", armorDesc: "護甲 +6、荊棘 +2", weapon: { damageBonus: 3, critChance: 0.06 }, armor: { startBlock: 6, startThorns: 2 } },
+        bp39: { id: "bp39", name: "熾焰紅寶石", color: "#e05246", shortLabel: "熾焰", weaponDesc: "攻擊 +2、灼燒 +2", armorDesc: "護甲 +8、再生 +2", weapon: { damageBonus: 2, burnOnHit: 2 }, armor: { startBlock: 8, startRegen: 2 } }
+      },
+      skillBadges: [
+        { id: "sb01", name: "雙刃共振", tier: "early", classHint: "all", iconKey: "ic_sword", accent: "#5e9e68", desc: "所有武器冷卻加速 +14%", modifiers: { weaponHastePct: 0.14 } },
+        { id: "sb03", name: "鐵壁反震", tier: "early", classHint: "all", iconKey: "ic_shield", accent: "#c27a3d", desc: "開戰獲得 18 護甲與 4 層荊棘", modifiers: { startBlock: 18, startThorns: 4 } },
+        { id: "sb08", name: "黃金行商", tier: "early", classHint: "all", iconKey: "ic_gem", accent: "#d6a438", desc: "每回合進商店額外 +3 金幣", modifiers: { shopBonusGold: 3, freeFirstReroll: 1 } }
+      ],
+      namedOpponents: [],
+      rarityOddsByRound: [
+        { round: 1, common: 75, uncommon: 23, rare: 2, epic: 0, legendary: 0 },
+        { round: 5, common: 44, uncommon: 33, rare: 18, epic: 5, legendary: 0 },
+        { round: 10, common: 21, uncommon: 25, rare: 27, epic: 19, legendary: 8 },
+        { round: 15, common: 13, uncommon: 18, rare: 24, epic: 27, legendary: 18 }
+      ]
+    };
+  }
+
+
   function buildDatabase(raw) {
+    var v2 = raw.v2Ext || getFallbackV2Ext();
     var db = {
       classes: raw.classes || [],
       subclasses: raw.subclasses || [],
@@ -306,10 +351,20 @@
       recipes: raw.recipes || [],
       aiBuilds: raw.aiBuilds || [],
       metaUnlocks: raw.metaUnlocks || [],
+      gemEffects: v2.gemEffects || {},
+      skillBadges: v2.skillBadges || [],
+      namedOpponents: v2.namedOpponents || [],
+      rarityOddsByRound: v2.rarityOddsByRound || [],
+      bagTileMap: v2.bagTileMap || {},
+      spriteOverrides: v2.spriteOverrides || {},
+      subclassBadges: v2.subclassBadges || {},
       classById: Object.create(null),
       subclassById: Object.create(null),
       bagById: Object.create(null),
       itemById: Object.create(null),
+      aiBuildById: Object.create(null),
+      skillBadgeById: Object.create(null),
+      namedOpponentById: Object.create(null),
       recipeByPair: Object.create(null),
       isFallback: Boolean(raw.isFallback)
     };
@@ -318,6 +373,9 @@
     for (i = 0; i < db.subclasses.length; i++) db.subclassById[db.subclasses[i].id] = db.subclasses[i];
     for (i = 0; i < db.bags.length; i++) db.bagById[db.bags[i].id] = db.bags[i];
     for (i = 0; i < db.items.length; i++) db.itemById[db.items[i].id] = db.items[i];
+    for (i = 0; i < db.aiBuilds.length; i++) db.aiBuildById[db.aiBuilds[i].id] = db.aiBuilds[i];
+    for (i = 0; i < db.skillBadges.length; i++) db.skillBadgeById[db.skillBadges[i].id] = db.skillBadges[i];
+    for (i = 0; i < db.namedOpponents.length; i++) db.namedOpponentById[db.namedOpponents[i].id] = db.namedOpponents[i];
     for (i = 0; i < db.recipes.length; i++) {
       var rc = db.recipes[i];
       if (rc.inputs && rc.inputs.length === 2) {
@@ -335,6 +393,7 @@
     if (!accepted || !accepted.classes || !accepted.items_a || !accepted.items_b || !accepted.items_c || !accepted.items_d || !accepted.meta) {
       var fb = getFallbackData();
       fb.isFallback = true;
+      fb.v2Ext = (accepted && accepted.v2_ext) ? accepted.v2_ext : getFallbackV2Ext();
       return buildDatabase(fb);
     }
     var items = []
@@ -350,6 +409,7 @@
       recipes: accepted.meta.recipes || [],
       aiBuilds: accepted.meta.aiBuilds || [],
       metaUnlocks: accepted.meta.metaUnlocks || [],
+      v2Ext: accepted.v2_ext || getFallbackV2Ext(),
       isFallback: false
     });
   }
@@ -363,6 +423,28 @@
       g.push(row);
     }
     return g;
+  }
+
+
+  function getMaxSocketsForItem(itemDef) {
+    if (!itemDef) return 0;
+    var cat = itemDef.category || "";
+    if (cat !== "weapon" && cat !== "staff" && cat !== "armor" && cat !== "relic") return 0;
+    var rar = itemDef.rarity || "common";
+    if (rar === "rare" || rar === "epic" || rar === "legendary") return 2;
+    return 1;
+  }
+
+
+  function isWeaponSocketCategory(cat) {
+    return cat === "weapon" || cat === "staff";
+  }
+
+
+  function ensureItemSockets(it) {
+    if (!it) return [];
+    if (!Array.isArray(it.sockets)) it.sockets = [];
+    return it.sockets;
   }
 
 
@@ -391,6 +473,7 @@
     }
     for (i = 0; i < board.items.length; i++) {
       it = board.items[i];
+      ensureItemSockets(it);
       itemDef = db.itemById[it.itemId];
       if (!itemDef) continue;
       shape = rotateShapeAndStars(itemDef.shape, itemDef.stars, it.rot || 0);
@@ -418,7 +501,7 @@
       if (gx < 0 || gx >= board.cols || gy < 0 || gy >= board.rows) return false;
       var existing = occ.bagAt[gy][gx];
       if (existing && existing.uid !== ignoreUid) return false;
-      var dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (var d = 0; d < 4; d++) {
         var nx = gx + dirs[d][0];
         var ny = gy + dirs[d][1];
@@ -473,7 +556,7 @@
   }
 
 
-  function placeItem(run, db, itemId, x, y, rot, existingUid) {
+  function placeItem(run, db, itemId, x, y, rot, existingUid, sockets) {
     if (!canPlaceItem(run.board, db, itemId, x, y, rot, existingUid)) return null;
     var normRot = ((rot || 0) % 4 + 4) % 4;
     if (existingUid) {
@@ -482,11 +565,19 @@
           run.board.items[i].x = x;
           run.board.items[i].y = y;
           run.board.items[i].rot = normRot;
+          ensureItemSockets(run.board.items[i]);
           return run.board.items[i];
         }
       }
     }
-    var inst = { uid: existingUid || nextUid(run, "it"), itemId: itemId, x: x, y: y, rot: normRot };
+    var inst = {
+      uid: existingUid || nextUid(run, "it"),
+      itemId: itemId,
+      x: x,
+      y: y,
+      rot: normRot,
+      sockets: Array.isArray(sockets) ? sockets.slice() : []
+    };
     run.board.items.push(inst);
     return inst;
   }
@@ -502,12 +593,12 @@
   }
 
 
-  function autoPlaceItem(run, db, itemId, uid) {
+  function autoPlaceItem(run, db, itemId, uid, sockets) {
     for (var r = 0; r < 4; r++) {
       for (var y = 0; y < run.board.rows; y++) {
         for (var x = 0; x < run.board.cols; x++) {
           if (canPlaceItem(run.board, db, itemId, x, y, r, uid)) {
-            return placeItem(run, db, itemId, x, y, r, uid);
+            return placeItem(run, db, itemId, x, y, r, uid, sockets);
           }
         }
       }
@@ -530,10 +621,177 @@
   }
 
 
+  function findItemInRun(run, uid) {
+    var i;
+    for (i = 0; i < run.board.items.length; i++) {
+      if (run.board.items[i].uid === uid) return { loc: "board", index: i, item: run.board.items[i] };
+    }
+    for (i = 0; i < run.board.storage.length; i++) {
+      if (run.board.storage[i].uid === uid && run.board.storage[i].kind === "item") {
+        return { loc: "storage", index: i, item: run.board.storage[i] };
+      }
+    }
+    return null;
+  }
+
+
+  function socketGem(run, db, gemUid, targetItemUid) {
+    if (!run || !db || !gemUid || !targetItemUid || gemUid === targetItemUid) {
+      return { ok: false, reason: "無效的鑲嵌目標" };
+    }
+    var gemRef = findItemInRun(run, gemUid);
+    var targetRef = findItemInRun(run, targetItemUid);
+    if (!gemRef || !targetRef) return { ok: false, reason: "找不到寶石或裝備" };
+    var gemDef = db.itemById[gemRef.item.itemId];
+    var targetDef = db.itemById[targetRef.item.itemId];
+    if (!gemDef || gemDef.category !== "gem") return { ok: false, reason: "該物品不是寶石" };
+    if (!targetDef) return { ok: false, reason: "無效的目標裝備" };
+    var maxS = getMaxSocketsForItem(targetDef);
+    if (maxS <= 0) return { ok: false, reason: "此類物品無法鑲嵌寶石" };
+    ensureItemSockets(targetRef.item);
+    if (targetRef.item.sockets.length >= maxS) return { ok: false, reason: "寶石槽已滿" };
+
+
+    if (gemRef.loc === "board") {
+      removeItemFromBoard(run, gemUid);
+    } else {
+      run.board.storage.splice(gemRef.index, 1);
+    }
+    targetRef.item.sockets.push(gemRef.item.itemId);
+    return {
+      ok: true,
+      gemId: gemRef.item.itemId,
+      targetUid: targetRef.item.uid,
+      sockets: targetRef.item.sockets.slice()
+    };
+  }
+
+
+  function unsocketGem(run, db, targetItemUid, socketIndex) {
+    if (!run || !db || !targetItemUid) return { ok: false, reason: "無效目標" };
+    var targetRef = findItemInRun(run, targetItemUid);
+    if (!targetRef) return { ok: false, reason: "找不到裝備" };
+    ensureItemSockets(targetRef.item);
+    if (targetRef.item.sockets.length === 0) return { ok: false, reason: "沒有已鑲嵌寶石" };
+    var idx = (typeof socketIndex === "number" && socketIndex >= 0 && socketIndex < targetRef.item.sockets.length) ? socketIndex : (targetRef.item.sockets.length - 1);
+    var gemId = targetRef.item.sockets.splice(idx, 1)[0];
+    var placed = autoPlaceItem(run, db, gemId);
+    var newUid = placed ? placed.uid : nextUid(run, "st");
+    if (!placed) {
+      run.board.storage.push({ uid: newUid, kind: "item", itemId: gemId, sockets: [] });
+    }
+    return {
+      ok: true,
+      gemId: gemId,
+      placedOnBoard: Boolean(placed),
+      uid: newUid,
+      sockets: targetRef.item.sockets.slice()
+    };
+  }
+
+
+  function pushUndoSnapshot(run) {
+    if (!run) return 0;
+    if (!Array.isArray(run.undoStack)) run.undoStack = [];
+    var snap = deepClone({
+      board: run.board,
+      gold: run.gold,
+      shop: run.shop,
+      uidSeq: run.uidSeq
+    });
+    run.undoStack.push(snap);
+    while (run.undoStack.length > MAX_UNDO) run.undoStack.shift();
+    return run.undoStack.length;
+  }
+
+
+  function undoLastAction(run) {
+    if (!run || !Array.isArray(run.undoStack) || run.undoStack.length === 0) {
+      return { ok: false, remaining: 0 };
+    }
+    var snap = run.undoStack.pop();
+    run.board = snap.board;
+    run.gold = snap.gold;
+    run.shop = snap.shop;
+    run.uidSeq = snap.uidSeq;
+    return { ok: true, remaining: run.undoStack.length };
+  }
+
+
+  function stashAllItems(run) {
+    if (!run || !run.board) return 0;
+    var count = run.board.items.length;
+    while (run.board.items.length > 0) {
+      var it = run.board.items.pop();
+      run.board.storage.push({
+        uid: it.uid,
+        kind: "item",
+        itemId: it.itemId,
+        sockets: Array.isArray(it.sockets) ? it.sockets.slice() : []
+      });
+    }
+    return count;
+  }
+
+
+  function getStaminaStats(run, db) {
+    if (!run || !db || !run.board) return { drainPerSec: 0, regenPerSec: 1 };
+    var occ = buildBoardOccupancy(run.board, db);
+    var regen = 1.0;
+    var i;
+    for (i = 0; i < run.board.bags.length; i++) {
+      var bDef = db.bagById[run.board.bags[i].bagId];
+      if (bDef && bDef.bonus && bDef.bonus.staminaRegen) {
+        regen += safeNum(bDef.bonus.staminaRegen, 0, 0, 5);
+      }
+    }
+    var drain = 0;
+    for (i = 0; i < run.board.items.length; i++) {
+      var it = run.board.items[i];
+      var def = db.itemById[it.itemId];
+      if (!def || def.cooldown <= 0) continue;
+      var speedBonus = 0;
+      var cells = rotateCells(def.shape, it.rot || 0);
+      var seenBags = Object.create(null);
+      for (var c = 0; c < cells.length; c++) {
+        var gx = it.x + cells[c][0];
+        var gy = it.y + cells[c][1];
+        if (gx >= 0 && gx < run.board.cols && gy >= 0 && gy < run.board.rows) {
+          var bg = occ.bagAt[gy][gx];
+          if (bg && !seenBags[bg.uid]) {
+            seenBags[bg.uid] = true;
+            var bagD = db.bagById[bg.bagId];
+            if (bagD && bagD.bonus && bagD.bonus.speedPct) speedBonus += safeNum(bagD.bonus.speedPct, 0, 0, 1);
+          }
+        }
+      }
+      var effCd = def.cooldown / Math.max(0.4, 1 + speedBonus);
+      if (def.staminaCost > 0) drain += def.staminaCost / effCd;
+      if (def.effects) {
+        for (var e = 0; e < def.effects.length; e++) {
+          if (def.effects[e].effect === "gainStamina" && def.effects[e].trigger === "onCooldown") {
+            regen += safeNum(def.effects[e].params && def.effects[e].params.amount, 0, 0, 5) / effCd;
+          }
+        }
+      }
+    }
+    return {
+      drainPerSec: Math.round(drain * 100) / 100,
+      regenPerSec: Math.round(regen * 100) / 100
+    };
+  }
+
+
+  function clearUndoStack(run) {
+    if (run) run.undoStack = [];
+  }
+
+
   function computeStarLinks(board, db) {
     var occ = buildBoardOccupancy(board, db);
     var starMap = Object.create(null);
     var links = [];
+    var totalLit = 0;
     for (var i = 0; i < board.items.length; i++) {
       var it = board.items[i];
       var def = db.itemById[it.itemId];
@@ -553,6 +811,7 @@
             var filterOk = !def.starFilter || !targetDef || def.starFilter.indexOf(targetDef.category) >= 0;
             if (filterOk) {
               lit = true;
+              totalLit += 1;
               if (!seen[target.uid]) {
                 seen[target.uid] = true;
                 matchedUids.push(target.uid);
@@ -565,7 +824,7 @@
       }
       starMap[it.uid] = { targets: matchedUids, cells: starCells };
     }
-    return { starMap: starMap, links: links };
+    return { starMap: starMap, links: links, totalLit: totalLit };
   }
 
 
@@ -617,6 +876,95 @@
   }
 
 
+  function findCraftHints(run, db, itemId, sourceUid) {
+    var hints = [];
+    if (!run || !db || !itemId) return hints;
+    var sourceBoardItem = null;
+    var i, j;
+    if (sourceUid) {
+      for (i = 0; i < run.board.items.length; i++) {
+        if (run.board.items[i].uid === sourceUid) {
+          sourceBoardItem = run.board.items[i];
+          break;
+        }
+      }
+    }
+    for (i = 0; i < db.recipes.length; i++) {
+      var rc = db.recipes[i];
+      if (!rc.inputs || rc.inputs.length !== 2) continue;
+      var partnerId = null;
+      if (rc.inputs[0] === itemId) partnerId = rc.inputs[1];
+      else if (rc.inputs[1] === itemId) partnerId = rc.inputs[0];
+      if (!partnerId) continue;
+      var outDef = db.itemById[rc.output];
+      var partDef = db.itemById[partnerId];
+      if (!outDef || !partDef) continue;
+
+
+      for (j = 0; j < run.board.items.length; j++) {
+        var bi = run.board.items[j];
+        if (bi.itemId !== partnerId) continue;
+        if (sourceUid && bi.uid === sourceUid) continue;
+        var adj = sourceBoardItem ? areItemsAdjacent(run.board, db, sourceBoardItem, bi) : false;
+        hints.push({
+          recipeId: rc.id,
+          recipeName: rc.name,
+          outputId: rc.output,
+          outputName: outDef.name,
+          partnerId: partnerId,
+          partnerName: partDef.name,
+          location: "board",
+          partnerUid: bi.uid,
+          partnerX: bi.x,
+          partnerY: bi.y,
+          isAdjacent: adj,
+          readyToFuse: adj
+        });
+      }
+      for (j = 0; j < run.board.storage.length; j++) {
+        var si = run.board.storage[j];
+        if (si.kind !== "item" || si.itemId !== partnerId) continue;
+        if (sourceUid && si.uid === sourceUid) continue;
+        hints.push({
+          recipeId: rc.id,
+          recipeName: rc.name,
+          outputId: rc.output,
+          outputName: outDef.name,
+          partnerId: partnerId,
+          partnerName: partDef.name,
+          location: "storage",
+          partnerUid: si.uid,
+          partnerX: -1,
+          partnerY: -1,
+          isAdjacent: false,
+          readyToFuse: false
+        });
+      }
+      if (run.shop && Array.isArray(run.shop.offers)) {
+        for (j = 0; j < run.shop.offers.length; j++) {
+          var of = run.shop.offers[j];
+          if (of.bought || of.kind !== "item" || of.itemId !== partnerId) continue;
+          hints.push({
+            recipeId: rc.id,
+            recipeName: rc.name,
+            outputId: rc.output,
+            outputName: outDef.name,
+            partnerId: partnerId,
+            partnerName: partDef.name,
+            location: "shop",
+            partnerUid: of.uid,
+            partnerX: -1,
+            partnerY: -1,
+            isAdjacent: false,
+            readyToFuse: false
+          });
+        }
+      }
+    }
+    return hints;
+  }
+
+
   function applyPostBattleFusions(run, db) {
     var links = findFusionLinks(run.board, db);
     var fused = [];
@@ -625,16 +973,29 @@
       var itA = removeItemFromBoard(run, lk.uidA);
       var itB = removeItemFromBoard(run, lk.uidB);
       if (!itA || !itB) continue;
-      var placed = placeItem(run, db, lk.outputId, itA.x, itA.y, itA.rot) || autoPlaceItem(run, db, lk.outputId);
+      var rescuedGems = [].concat(itA.sockets || []).concat(itB.sockets || []);
+      var outDef = db.itemById[lk.outputId];
+      var outMaxSockets = getMaxSocketsForItem(outDef);
+      var carrySockets = rescuedGems.slice(0, outMaxSockets);
+      var overflowGems = rescuedGems.slice(outMaxSockets);
+
+
+      var placed = placeItem(run, db, lk.outputId, itA.x, itA.y, itA.rot, null, carrySockets) || autoPlaceItem(run, db, lk.outputId, null, carrySockets);
       if (!placed) {
-        run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: lk.outputId });
+        run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: lk.outputId, sockets: carrySockets });
+      }
+      for (var g = 0; g < overflowGems.length; g++) {
+        var gp = autoPlaceItem(run, db, overflowGems[g]);
+        if (!gp) run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: overflowGems[g], sockets: [] });
       }
       fused.push({
         recipeId: lk.recipeId,
         recipeName: lk.recipeName,
         outputId: lk.outputId,
-        outputName: db.itemById[lk.outputId] ? db.itemById[lk.outputId].name : lk.outputId,
+        outputName: outDef ? outDef.name : lk.outputId,
         tier: lk.tier,
+        x: placed ? placed.x : itA.x,
+        y: placed ? placed.y : itA.y,
         placedOnBoard: Boolean(placed)
       });
     }
@@ -642,23 +1003,44 @@
   }
 
 
-  function getRarityWeights(round) {
-    if (round <= 3) return { common: 70, uncommon: 25, rare: 5, epic: 0, legendary: 0 };
-    if (round <= 7) return { common: 45, uncommon: 35, rare: 16, epic: 4, legendary: 0 };
-    if (round <= 12) return { common: 25, uncommon: 35, rare: 26, epic: 12, legendary: 2 };
-    return { common: 15, uncommon: 28, rare: 30, epic: 20, legendary: 7 };
+  function getRarityOddsForRound(round, db) {
+    var r = Math.max(1, Math.round(safeNum(round, 1, 1, 99)));
+    if (db && Array.isArray(db.rarityOddsByRound) && db.rarityOddsByRound.length > 0) {
+      var best = db.rarityOddsByRound[0];
+      for (var i = 0; i < db.rarityOddsByRound.length; i++) {
+        if (db.rarityOddsByRound[i].round <= r) best = db.rarityOddsByRound[i];
+      }
+      return {
+        round: r,
+        common: best.common || 0,
+        uncommon: best.uncommon || 0,
+        rare: best.rare || 0,
+        epic: best.epic || 0,
+        legendary: best.legendary || 0
+      };
+    }
+    if (r <= 3) return { round: r, common: 70, uncommon: 25, rare: 5, epic: 0, legendary: 0 };
+    if (r <= 7) return { round: r, common: 45, uncommon: 35, rare: 16, epic: 4, legendary: 0 };
+    if (r <= 12) return { round: r, common: 25, uncommon: 35, rare: 26, epic: 12, legendary: 2 };
+    return { round: r, common: 15, uncommon: 28, rare: 30, epic: 20, legendary: 7 };
+  }
+
+
+  function getRarityWeights(round, db) {
+    return getRarityOddsForRound(round, db);
   }
 
 
   function weightedPickItem(db, rng, round, classId) {
-    var weights = getRarityWeights(round);
+    var weights = getRarityWeights(round, db);
     var pool = [];
     var total = 0;
     for (var i = 0; i < db.items.length; i++) {
       var it = db.items[i];
       if ((it.tier || 1) >= 2 && !it.shoppable) continue;
       if (it.classOnly && it.classOnly !== classId) continue;
-      var w = weights[it.rarity || "common"] || 10;
+      var w = weights[it.rarity || "common"] || 0;
+      if (w <= 0) continue;
       if (it.classAffinity === classId) w *= 1.6;
       pool.push({ item: it, w: w });
       total += w;
@@ -692,6 +1074,13 @@
     for (i = 0; i < kept.length; i++) {
       if (kept[i].kind === "bag") hasBagOffer = true;
     }
+    var hasAffinityOrCraft = false;
+    for (i = 0; i < kept.length; i++) {
+      if (kept[i].kind === "item") {
+        var kd = db.itemById[kept[i].itemId];
+        if (kd && kd.classAffinity === run.classId) hasAffinityOrCraft = true;
+      }
+    }
     while (kept.length < targetCount) {
       if (!hasBagOffer && db.bags.length > 0 && rng() < 0.45) {
         var bag = pickOne(rng, db.bags);
@@ -702,7 +1091,35 @@
         });
         hasBagOffer = true;
       } else {
-        var it = weightedPickItem(db, rng, run.round, run.classId);
+        var it = null;
+        if (!hasAffinityOrCraft && kept.length === targetCount - 1) {
+          var ownedIds = Object.create(null);
+          var oi;
+          for (oi = 0; oi < run.board.items.length; oi++) ownedIds[run.board.items[oi].itemId] = true;
+          for (oi = 0; oi < run.board.storage.length; oi++) {
+            if (run.board.storage[oi].kind === "item") ownedIds[run.board.storage[oi].itemId] = true;
+          }
+          var craftCands = [];
+          for (oi = 0; oi < db.recipes.length; oi++) {
+            var rcp = db.recipes[oi];
+            if (!rcp.inputs || rcp.inputs.length !== 2) continue;
+            if (ownedIds[rcp.inputs[0]] && !ownedIds[rcp.inputs[1]] && db.itemById[rcp.inputs[1]]) craftCands.push(db.itemById[rcp.inputs[1]]);
+            if (ownedIds[rcp.inputs[1]] && !ownedIds[rcp.inputs[0]] && db.itemById[rcp.inputs[0]]) craftCands.push(db.itemById[rcp.inputs[0]]);
+          }
+          if (craftCands.length > 0 && rng() < 0.65) {
+            it = pickOne(rng, craftCands);
+          } else {
+            var affCands = [];
+            for (oi = 0; oi < db.items.length; oi++) {
+              var candIt = db.items[oi];
+              if ((candIt.tier || 1) >= 2 && !candIt.shoppable) continue;
+              if (candIt.classAffinity === run.classId) affCands.push(candIt);
+            }
+            if (affCands.length > 0) it = pickOne(rng, affCands);
+          }
+          hasAffinityOrCraft = true;
+        }
+        if (!it) it = weightedPickItem(db, rng, run.round, run.classId);
         if (!it) break;
         var isSale = rng() < 0.16;
         var rawCost = safeNum(it.cost, 4, 1, 40);
@@ -718,12 +1135,81 @@
   }
 
 
+  function getSkillBadgeMods(badgeIds, db) {
+    var agg = {
+      weaponHastePct: 0, weaponLuckChance: 0,
+      startEnemyPoison: 0, damagePerEnemyPoison: 0, damagePerEnemyPoisonCap: 0,
+      startBlock: 0, startThorns: 0, bonusBlockOnArmorTrigger: 0,
+      potionHastePct: 0, potionHealBonus: 0, potionRegenBonus: 0,
+      startEnemyBurn: 0, burnDamageMult: 1,
+      startEnemyChill: 0, chillSlowBonus: 0,
+      startVamp: 0, lowHpHastePct: 0,
+      shopBonusGold: 0, freeFirstReroll: 0,
+      hastePerSocketedGem: 0, blockPerSocketedGem: 0,
+      foodHastePct: 0, foodStaminaBonus: 0, foodHealBonus: 0,
+      critChanceBonus: 0, critMultOverride: 0,
+      petRelicHastePct: 0, startLuck: 0, maxHpBonus: 0,
+      hpPerFusion: 0, blockPerFusion: 0,
+      damagePerLitStar: 0, blockPerLitStar: 0,
+      fatigueDamageMult: 1, fatigueOwnDamageBonus: 0
+    };
+    if (!Array.isArray(badgeIds) || !db || !db.skillBadgeById) return agg;
+    for (var i = 0; i < badgeIds.length; i++) {
+      var b = db.skillBadgeById[badgeIds[i]];
+      if (!b || !b.modifiers) continue;
+      var m = b.modifiers;
+      if (m.weaponHastePct) agg.weaponHastePct += m.weaponHastePct;
+      if (m.weaponLuckChance) agg.weaponLuckChance += m.weaponLuckChance;
+      if (m.startEnemyPoison) agg.startEnemyPoison += m.startEnemyPoison;
+      if (m.damagePerEnemyPoison) agg.damagePerEnemyPoison += m.damagePerEnemyPoison;
+      if (m.damagePerEnemyPoisonCap) agg.damagePerEnemyPoisonCap = Math.max(agg.damagePerEnemyPoisonCap, m.damagePerEnemyPoisonCap);
+      if (m.startBlock) agg.startBlock += m.startBlock;
+      if (m.startThorns) agg.startThorns += m.startThorns;
+      if (m.bonusBlockOnArmorTrigger) agg.bonusBlockOnArmorTrigger += m.bonusBlockOnArmorTrigger;
+      if (m.potionHastePct) agg.potionHastePct += m.potionHastePct;
+      if (m.potionHealBonus) agg.potionHealBonus += m.potionHealBonus;
+      if (m.potionRegenBonus) agg.potionRegenBonus += m.potionRegenBonus;
+      if (m.startEnemyBurn) agg.startEnemyBurn += m.startEnemyBurn;
+      if (m.burnDamageMult) agg.burnDamageMult *= m.burnDamageMult;
+      if (m.startEnemyChill) agg.startEnemyChill += m.startEnemyChill;
+      if (m.chillSlowBonus) agg.chillSlowBonus += m.chillSlowBonus;
+      if (m.startVamp) agg.startVamp += m.startVamp;
+      if (m.lowHpHastePct) agg.lowHpHastePct += m.lowHpHastePct;
+      if (m.shopBonusGold) agg.shopBonusGold += m.shopBonusGold;
+      if (m.freeFirstReroll) agg.freeFirstReroll = 1;
+      if (m.hastePerSocketedGem) agg.hastePerSocketedGem += m.hastePerSocketedGem;
+      if (m.blockPerSocketedGem) agg.blockPerSocketedGem += m.blockPerSocketedGem;
+      if (m.foodHastePct) agg.foodHastePct += m.foodHastePct;
+      if (m.foodStaminaBonus) agg.foodStaminaBonus += m.foodStaminaBonus;
+      if (m.foodHealBonus) agg.foodHealBonus += m.foodHealBonus;
+      if (m.critChanceBonus) agg.critChanceBonus += m.critChanceBonus;
+      if (m.critMultOverride) agg.critMultOverride = Math.max(agg.critMultOverride, m.critMultOverride);
+      if (m.petRelicHastePct) agg.petRelicHastePct += m.petRelicHastePct;
+      if (m.startLuck) agg.startLuck += m.startLuck;
+      if (m.maxHpBonus) agg.maxHpBonus += m.maxHpBonus;
+      if (m.hpPerFusion) agg.hpPerFusion += m.hpPerFusion;
+      if (m.blockPerFusion) agg.blockPerFusion += m.blockPerFusion;
+      if (m.damagePerLitStar) agg.damagePerLitStar += m.damagePerLitStar;
+      if (m.blockPerLitStar) agg.blockPerLitStar += m.blockPerLitStar;
+      if (m.fatigueDamageMult) agg.fatigueDamageMult *= m.fatigueDamageMult;
+      if (m.fatigueOwnDamageBonus) agg.fatigueOwnDamageBonus += m.fatigueOwnDamageBonus;
+    }
+    return agg;
+  }
+
+
   function rerollShop(run, db, rng) {
-    var cost = safeNum(run.shop.rerollCost, 2, 0, 20);
+    var bMods = getSkillBadgeMods(run.skillBadges, db);
+    var isFree = bMods.freeFirstReroll > 0 && !run.shop.freeRerollUsed;
+    var cost = isFree ? 0 : safeNum(run.shop.rerollCost, 2, 0, 20);
     if (run.gold < cost) return false;
     run.gold -= cost;
-    run.shop.rerollsUsed = (run.shop.rerollsUsed || 0) + 1;
-    if (run.shop.rerollsUsed >= 3) run.shop.rerollCost = Math.min(5, cost + 1);
+    if (isFree) {
+      run.shop.freeRerollUsed = true;
+    } else {
+      run.shop.rerollsUsed = (run.shop.rerollsUsed || 0) + 1;
+      if (run.shop.rerollsUsed >= 3) run.shop.rerollCost = Math.min(5, cost + 1);
+    }
     rollShop(run, db, rng);
     return true;
   }
@@ -740,11 +1226,12 @@
       if (of.kind === "bag") {
         var placedBag = autoPlaceBag(run, db, of.bagId);
         if (!placedBag) run.board.storage.push({ uid: nextUid(run, "st"), kind: "bag", bagId: of.bagId });
-        return { ok: true, kind: "bag", placed: Boolean(placedBag), id: of.bagId };
+        return { ok: true, kind: "bag", placed: Boolean(placedBag), id: of.bagId, uid: placedBag ? placedBag.uid : null };
       }
       var placedItem = autoPlaceItem(run, db, of.itemId);
-      if (!placedItem) run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: of.itemId });
-      return { ok: true, kind: "item", placed: Boolean(placedItem), id: of.itemId };
+      var stUid = nextUid(run, "st");
+      if (!placedItem) run.board.storage.push({ uid: stUid, kind: "item", itemId: of.itemId, sockets: [] });
+      return { ok: true, kind: "item", placed: Boolean(placedItem), id: of.itemId, uid: placedItem ? placedItem.uid : stUid };
     }
     return { ok: false, reason: "商品無效" };
   }
@@ -752,20 +1239,27 @@
 
   function sellItem(run, db, uid, fromStorage) {
     var def = null;
+    var soldInst = null;
     if (fromStorage) {
       for (var i = 0; i < run.board.storage.length; i++) {
         if (run.board.storage[i].uid === uid) {
-          var st = run.board.storage.splice(i, 1)[0];
-          def = st.kind === "bag" ? db.bagById[st.bagId] : db.itemById[st.itemId];
+          soldInst = run.board.storage.splice(i, 1)[0];
+          def = soldInst.kind === "bag" ? db.bagById[soldInst.bagId] : db.itemById[soldInst.itemId];
           break;
         }
       }
     } else {
-      var rem = removeItemFromBoard(run, uid);
-      if (rem) def = db.itemById[rem.itemId];
+      soldInst = removeItemFromBoard(run, uid);
+      if (soldInst) def = db.itemById[soldInst.itemId];
     }
     if (!def) return 0;
     var refund = Math.max(1, Math.floor(safeNum(def.cost, 2, 1, 50) * 0.5));
+    if (soldInst && Array.isArray(soldInst.sockets) && soldInst.sockets.length > 0) {
+      for (var g = 0; g < soldInst.sockets.length; g++) {
+        var gp = autoPlaceItem(run, db, soldInst.sockets[g]);
+        if (!gp) run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: soldInst.sockets[g], sockets: [] });
+      }
+    }
     run.gold += refund;
     return refund;
   }
@@ -783,8 +1277,63 @@
         }
       }
     }
+    var bMods = getSkillBadgeMods(run.skillBadges, db);
+    if (bMods.shopBonusGold > 0) bonusGold += bMods.shopBonusGold;
     run.gold += bonusGold;
     return bonusGold;
+  }
+
+
+  function rollSkillBadgeOffer(run, db, rng) {
+    if (!db || !Array.isArray(db.skillBadges) || db.skillBadges.length === 0) return null;
+    var owned = Object.create(null);
+    var i;
+    var existing = Array.isArray(run.skillBadges) ? run.skillBadges : [];
+    for (i = 0; i < existing.length; i++) owned[existing[i]] = true;
+    var wantTier = run.round <= 5 ? "early" : "late";
+    var preferred = [];
+    var fallback = [];
+    for (i = 0; i < db.skillBadges.length; i++) {
+      var b = db.skillBadges[i];
+      if (owned[b.id]) continue;
+      if (b.tier === wantTier || b.tier === "any") {
+        preferred.push(b);
+        if (b.classHint === run.classId) preferred.push(b);
+      } else {
+        fallback.push(b);
+      }
+    }
+    var picks = [];
+    var pickedMap = Object.create(null);
+    var pool = preferred.length > 0 ? preferred : fallback;
+    var guard = 0;
+    while (picks.length < 3 && guard < 60) {
+      guard += 1;
+      var src = picks.length < preferred.length ? pool : fallback.concat(preferred);
+      if (src.length === 0) break;
+      var cand = pickOne(rng, src);
+      if (cand && !pickedMap[cand.id]) {
+        pickedMap[cand.id] = true;
+        picks.push(cand.id);
+      }
+    }
+    if (picks.length > 0) {
+      run.skillBadgePending = picks;
+    }
+    return run.skillBadgePending;
+  }
+
+
+  function chooseSkillBadge(run, db, badgeId) {
+    if (!run || !db || !badgeId) return { ok: false, reason: "無效徽章" };
+    var badge = db.skillBadgeById[badgeId];
+    if (!badge) return { ok: false, reason: "找不到徽章" };
+    if (!Array.isArray(run.skillBadges)) run.skillBadges = [];
+    if (!Array.isArray(run.skillBadgeRoundsDone)) run.skillBadgeRoundsDone = [];
+    if (run.skillBadges.indexOf(badgeId) < 0) run.skillBadges.push(badgeId);
+    if (run.skillBadgeRoundsDone.indexOf(run.round) < 0) run.skillBadgeRoundsDone.push(run.round);
+    run.skillBadgePending = null;
+    return { ok: true, badge: badge };
   }
 
 
@@ -802,6 +1351,9 @@
       classId: cls ? cls.id : "ranger",
       subclassId: null,
       subclassPending: false,
+      skillBadges: [],
+      skillBadgePending: null,
+      skillBadgeRoundsDone: [],
       round: 1,
       wins: 0,
       maxWins: 18,
@@ -812,7 +1364,8 @@
       endlessScale: 1,
       ascension: safeNum(opts.ascension, 0, 0, 10),
       board: { cols: cols, rows: rows, bags: [], items: [], storage: [] },
-      shop: { offers: [], rerollCost: 2, rerollsUsed: 0 },
+      shop: { offers: [], rerollCost: 2, rerollsUsed: 0, freeRerollUsed: false },
+      undoStack: [],
       lastFusions: [],
       stats: { totalDamage: 0, totalFusions: 0, maxHit: 0 }
     };
@@ -844,22 +1397,69 @@
     run.subclassPending = false;
     if (sub.relicItemId && db.itemById[sub.relicItemId]) {
       var placed = autoPlaceItem(run, db, sub.relicItemId);
-      if (!placed) run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: sub.relicItemId });
+      if (!placed) run.board.storage.push({ uid: nextUid(run, "st"), kind: "item", itemId: sub.relicItemId, sockets: [] });
     }
     return true;
   }
 
 
-  function createFighterFromBoard(side, name, classId, subclassId, maxHp, board, db, scaleMult) {
+  function inferVfxType(itemRt, eventType, stat) {
+    if (eventType === "heal") return "heal";
+    if (eventType === "block") return "shield";
+    if (stat === "poison" || eventType === "poison") return "poison";
+    if (stat === "burn" || stat === "heat" || eventType === "burn") return "fire";
+    if (stat === "cold" || stat === "chill") return "ice";
+    if (!itemRt) return "slash";
+    var cat = itemRt.category || "";
+    var nm = itemRt.name || "";
+    if (cat === "potion") return "poison";
+    if (cat === "food") return "heal";
+    if (cat === "armor") return "shield";
+    if (cat === "staff") {
+      if (nm.indexOf("冰") >= 0 || nm.indexOf("霜") >= 0 || nm.indexOf("寒") >= 0) return "ice";
+      if (nm.indexOf("雷") >= 0 || nm.indexOf("星") >= 0 || nm.indexOf("電") >= 0) return "lightning";
+      return "fire";
+    }
+    if (cat === "weapon") {
+      if (nm.indexOf("弓") >= 0 || nm.indexOf("箭") >= 0 || nm.indexOf("弩") >= 0) return "arrow";
+      if (nm.indexOf("毒") >= 0 || nm.indexOf("蛇") >= 0) return "poison";
+      if (nm.indexOf("火") >= 0 || nm.indexOf("焰") >= 0 || nm.indexOf("炎") >= 0) return "fire";
+      if (nm.indexOf("冰") >= 0 || nm.indexOf("霜") >= 0) return "ice";
+      return "slash";
+    }
+    if (cat === "pet" || cat === "relic") return "lightning";
+    return "slash";
+  }
+
+
+  function createFighterFromBoard(side, name, classId, subclassId, maxHp, board, db, scaleMult, extra) {
+    var opts = extra || {};
     var mult = safeNum(scaleMult, 1, 0.5, 50);
-    var occ = buildBoardOccupancy(board, db);
-    var starInfo = computeStarLinks(board, db);
+    var boardCopy = deepClone(board || { cols: 7, rows: 5, bags: [], items: [], storage: [] });
+    var occ = buildBoardOccupancy(boardCopy, db);
+    var starInfo = computeStarLinks(boardCopy, db);
+    var badgeIds = Array.isArray(opts.skillBadges) ? opts.skillBadges.slice() : [];
+    var bMods = getSkillBadgeMods(badgeIds, db);
+    var totalFusions = safeNum(opts.totalFusions, 0, 0, 100);
+
+
     var hp = Math.round(safeNum(maxHp, 55, 10, 1e6) * mult);
     var f = {
       side: side,
       name: name || (side === "player" ? "玩家" : "對手"),
+      title: opts.title || "",
+      quote: opts.quote || "",
+      avatarKey: opts.avatarKey || ("hero_" + (classId || "ranger")),
+      badgeKey: opts.badgeKey || (subclassId && db.subclassBadges ? db.subclassBadges[subclassId] : null),
+      opponentId: opts.opponentId || null,
       classId: classId,
       subclassId: subclassId || null,
+      skillBadges: badgeIds,
+      badgeMods: bMods,
+      totalLitStars: starInfo.totalLit || 0,
+      socketedGemCount: 0,
+      teamGemHaste: 0,
+      bonusGoldOnWin: 0,
       hp: hp,
       maxHp: hp,
       stamina: 5,
@@ -867,16 +1467,17 @@
       staminaRegen: 1.0,
       scaleMult: mult,
       revived: false,
+      board: boardCopy,
       buffs: Object.create(null),
       items: [],
       itemByUid: Object.create(null)
     };
-    var i, k;
+    var i, k, g;
     for (i = 0; i < ALL_STATUS_KEYS.length; i++) f.buffs[ALL_STATUS_KEYS[i]] = 0;
 
 
-    for (i = 0; i < board.bags.length; i++) {
-      var bDef = db.bagById[board.bags[i].bagId];
+    for (i = 0; i < boardCopy.bags.length; i++) {
+      var bDef = db.bagById[boardCopy.bags[i].bagId];
       if (!bDef || !bDef.bonus) continue;
       if (bDef.bonus.staminaRegen) f.staminaRegen += safeNum(bDef.bonus.staminaRegen, 0, 0, 5);
       if (bDef.bonus.maxHp) {
@@ -892,8 +1493,10 @@
     }
 
 
-    for (i = 0; i < board.items.length; i++) {
-      var it = board.items[i];
+    var startEnemyChillFromGems = 0;
+    for (i = 0; i < boardCopy.items.length; i++) {
+      var it = boardCopy.items[i];
+      ensureItemSockets(it);
       var def = db.itemById[it.itemId];
       if (!def) continue;
       var shape = rotateShapeAndStars(def.shape, def.stars, it.rot || 0);
@@ -904,7 +1507,7 @@
       for (var c = 0; c < shape.cells.length; c++) {
         var gx = it.x + shape.cells[c][0];
         var gy = it.y + shape.cells[c][1];
-        if (gx >= 0 && gx < board.cols && gy >= 0 && gy < board.rows) {
+        if (gx >= 0 && gx < boardCopy.cols && gy >= 0 && gy < boardCopy.rows) {
           var bg = occ.bagAt[gy][gx];
           if (bg && !seenBags[bg.uid]) {
             seenBags[bg.uid] = true;
@@ -917,18 +1520,78 @@
           }
         }
       }
+
+
+      var gemWep = { damageBonus: 0, critChance: 0, burnOnHit: 0, chillOnHit: 0, poisonOnHit: 0, lifestealOnHit: 0, hastePct: 0, staminaOnHit: 0 };
+      for (g = 0; g < it.sockets.length; g++) {
+        var gEff = db.gemEffects[it.sockets[g]];
+        if (!gEff) continue;
+        f.socketedGemCount += 1;
+        if (isWeaponSocketCategory(def.category) && gEff.weapon) {
+          var gw = gEff.weapon;
+          if (gw.damageBonus) gemWep.damageBonus += gw.damageBonus;
+          if (gw.critChance) gemWep.critChance += gw.critChance;
+          if (gw.burnOnHit) gemWep.burnOnHit += gw.burnOnHit;
+          if (gw.chillOnHit) gemWep.chillOnHit += gw.chillOnHit;
+          if (gw.poisonOnHit) gemWep.poisonOnHit += gw.poisonOnHit;
+          if (gw.lifestealOnHit) gemWep.lifestealOnHit += gw.lifestealOnHit;
+          if (gw.hastePct) gemWep.hastePct += gw.hastePct;
+          if (gw.staminaOnHit) gemWep.staminaOnHit += gw.staminaOnHit;
+          if (gw.bonusGoldOnWin) f.bonusGoldOnWin += gw.bonusGoldOnWin;
+        } else if (gEff.armor) {
+          var ga = gEff.armor;
+          if (ga.startBlock) f.buffs.block += Math.round(ga.startBlock * mult);
+          if (ga.startThorns) f.buffs.thorns += ga.startThorns;
+          if (ga.startRegen) f.buffs.regen += ga.startRegen;
+          if (ga.startEnemyChill) startEnemyChillFromGems += ga.startEnemyChill;
+          if (ga.teamHastePct) f.teamGemHaste += ga.teamHastePct;
+          if (ga.startLuck) f.buffs.luck += ga.startLuck;
+          if (ga.startVamp) f.buffs.vamp += ga.startVamp;
+          if (ga.maxHpBonus) {
+            var gHp = Math.round(ga.maxHpBonus * mult);
+            f.maxHp += gHp;
+            f.hp += gHp;
+          }
+          if (ga.bonusGoldOnWin) f.bonusGoldOnWin += ga.bonusGoldOnWin;
+        }
+      }
+
+
+      var cat = def.category || "relic";
+      var badgeHaste = 0;
+      if (cat === "weapon" || cat === "staff") badgeHaste += bMods.weaponHastePct;
+      if (cat === "potion") badgeHaste += bMods.potionHastePct;
+      if (cat === "food") badgeHaste += bMods.foodHastePct;
+      if (cat === "pet" || cat === "relic") badgeHaste += bMods.petRelicHastePct;
+
+
       var rt = {
         uid: it.uid,
         itemId: it.itemId,
         name: def.name,
-        category: def.category || "relic",
+        category: cat,
+        rarity: def.rarity || "common",
+        x: it.x,
+        y: it.y,
+        rot: it.rot || 0,
+        sockets: it.sockets.slice(),
         cooldown: safeNum(def.cooldown, 0, 0, 30),
         staminaCost: safeNum(def.staminaCost, 0, 0, 5),
         timer: 0,
-        speedMult: 1 + speedBonus,
-        dmgBonus: 0,
-        critBonus: critBonus,
+        cooldownProgress: 0,
+        lastTriggerTime: -99,
+        triggerCount: 0,
+        totalDamage: 0,
+        totalBlock: 0,
+        totalHeal: 0,
+        totalPoison: 0,
+        totalBurn: 0,
+        totalChill: 0,
+        speedMult: 1 + speedBonus + gemWep.hastePct + badgeHaste,
+        dmgBonus: gemWep.damageBonus,
+        critBonus: critBonus + gemWep.critChance + bMods.critChanceBonus,
         doubleChance: doubleChance,
+        gemWeaponMods: gemWep,
         frozenSec: 0,
         starredUids: (starInfo.starMap[it.uid] && starInfo.starMap[it.uid].targets) || [],
         effects: def.effects || [],
@@ -937,6 +1600,26 @@
       f.items.push(rt);
       f.itemByUid[rt.uid] = rt;
     }
+
+
+    var badgeExtraHp = Math.round((bMods.maxHpBonus + bMods.hpPerFusion * totalFusions) * mult);
+    if (badgeExtraHp > 0) {
+      f.maxHp += badgeExtraHp;
+      f.hp += badgeExtraHp;
+    }
+    var badgeStartBlock = Math.round((bMods.startBlock + bMods.blockPerSocketedGem * f.socketedGemCount + bMods.blockPerFusion * totalFusions) * mult);
+    if (badgeStartBlock > 0) f.buffs.block += badgeStartBlock;
+    if (bMods.startThorns > 0) f.buffs.thorns += bMods.startThorns;
+    if (bMods.startVamp > 0) f.buffs.vamp += bMods.startVamp;
+    if (bMods.startLuck > 0) f.buffs.luck += bMods.startLuck;
+    f.teamGemHaste += bMods.hastePerSocketedGem * f.socketedGemCount;
+    f.pendingEnemyDebuffs = {
+      poison: bMods.startEnemyPoison,
+      burn: bMods.startEnemyBurn,
+      cold: bMods.startEnemyChill + startEnemyChillFromGems
+    };
+
+
     return f;
   }
 
@@ -947,18 +1630,35 @@
     var mult = actor.scaleMult || 1;
     var eff = ef.effect;
     var tSide = ef.target === "enemy" ? target : actor;
+    var srcUid = itemRt ? itemRt.uid : null;
+    var srcId = itemRt ? itemRt.itemId : null;
+    var bMods = actor.badgeMods || {};
     var amt, st, stacks, i;
 
 
     if (eff === "dealDamage") {
       var hitChance = safeNum(1 + actor.buffs.luck * 0.05 - actor.buffs.blind * 0.05, 1, 0.15, 1);
       if (battle.rng() > hitChance) {
-        events.push({ t: battle.time, type: "miss", side: actor.side, itemUid: itemRt ? itemRt.uid : null });
+        events.push({ t: battle.time, type: "miss", side: actor.side, itemUid: srcUid, sourceItemUid: srcUid, sourceItemId: srcId, vfxType: inferVfxType(itemRt, "hit") });
         return;
       }
       var baseDmg = (safeNum(p.amount, 0, 0, 1e6) + (itemRt ? itemRt.dmgBonus : 0) + (itemRt && itemRt.category === "weapon" ? actor.buffs.empower : 0)) * mult;
+      var dmgScale = 1;
+      if (bMods.damagePerEnemyPoison > 0 && target.buffs.poison > 0) {
+        dmgScale += Math.min(bMods.damagePerEnemyPoisonCap || 0.4, target.buffs.poison * bMods.damagePerEnemyPoison);
+      }
+      if (bMods.damagePerLitStar > 0 && actor.totalLitStars > 0) {
+        dmgScale += Math.min(0.6, actor.totalLitStars * bMods.damagePerLitStar);
+      }
+      if (battle.time >= FATIGUE_START_SEC && bMods.fatigueOwnDamageBonus > 0) {
+        dmgScale += bMods.fatigueOwnDamageBonus;
+      }
+      baseDmg *= dmgScale;
+
+
       var critRate = safeNum(0.05 + actor.buffs.luck * 0.03 + (itemRt ? itemRt.critBonus : 0) + safeNum(p.critBonus, 0, 0, 2), 0.05, 0, 3);
-      var critMult = 1.5 + Math.max(0, critRate - 1) * 0.5;
+      var baseCritMult = bMods.critMultOverride > 0 ? bMods.critMultOverride : 1.6;
+      var critMult = baseCritMult + Math.max(0, critRate - 1) * 0.5;
       var isCrit = battle.rng() < Math.min(1, critRate);
       amt = Math.round(safeNum(isCrit ? baseDmg * critMult : baseDmg, 0, 0, MAX_DAMAGE));
       var blocked = 0;
@@ -970,33 +1670,81 @@
       target.hp = Math.max(0, target.hp - hpDmg);
       battle.stats[actor.side].damage += amt;
       if (amt > battle.stats[actor.side].maxHit) battle.stats[actor.side].maxHit = amt;
-      events.push({ t: battle.time, type: isCrit ? "crit" : "hit", side: actor.side, target: target.side, amount: amt, blocked: blocked, hpDmg: hpDmg, itemUid: itemRt ? itemRt.uid : null });
+      if (itemRt) itemRt.totalDamage += amt;
+      var vfxKind = inferVfxType(itemRt, isCrit ? "crit" : "hit");
+      events.push({
+        t: battle.time, type: isCrit ? "crit" : "hit", side: actor.side, target: target.side,
+        amount: amt, blocked: blocked, hpDmg: hpDmg,
+        itemUid: srcUid, sourceItemUid: srcUid, sourceItemId: srcId, vfxType: vfxKind
+      });
+
+
+      if (itemRt && itemRt.gemWeaponMods) {
+        var gm = itemRt.gemWeaponMods;
+        if (gm.burnOnHit > 0) {
+          target.buffs.burn = Math.min(9999, target.buffs.burn + gm.burnOnHit);
+          itemRt.totalBurn += gm.burnOnHit;
+          events.push({ t: battle.time, type: "debuff", side: target.side, actorSide: actor.side, stat: "burn", stacks: gm.burnOnHit, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "fire" });
+        }
+        if (gm.chillOnHit > 0) {
+          target.buffs.cold = Math.min(9999, target.buffs.cold + gm.chillOnHit);
+          itemRt.totalChill += gm.chillOnHit;
+          events.push({ t: battle.time, type: "debuff", side: target.side, actorSide: actor.side, stat: "cold", stacks: gm.chillOnHit, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "ice" });
+        }
+        if (gm.poisonOnHit > 0) {
+          target.buffs.poison = Math.min(9999, target.buffs.poison + gm.poisonOnHit);
+          itemRt.totalPoison += gm.poisonOnHit;
+          events.push({ t: battle.time, type: "debuff", side: target.side, actorSide: actor.side, stat: "poison", stacks: gm.poisonOnHit, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "poison" });
+        }
+        if (gm.lifestealOnHit > 0 && hpDmg > 0) {
+          var gHeal = Math.min(actor.maxHp - actor.hp, Math.min(hpDmg, gm.lifestealOnHit));
+          if (gHeal > 0) {
+            actor.hp += gHeal;
+            itemRt.totalHeal += gHeal;
+            battle.stats[actor.side].heal += gHeal;
+            events.push({ t: battle.time, type: "heal", side: actor.side, amount: gHeal, reason: "gemVamp", itemUid: srcUid, sourceItemUid: srcUid, vfxType: "heal" });
+          }
+        }
+        if (gm.staminaOnHit > 0) {
+          actor.stamina = Math.min(actor.maxStamina, actor.stamina + gm.staminaOnHit);
+        }
+      }
 
 
       if (hpDmg > 0 && actor.buffs.vamp > 0 && itemRt && itemRt.category === "weapon") {
-        var vampHeal = Math.min(hpDmg, actor.buffs.vamp);
-        actor.hp = Math.min(actor.maxHp, actor.hp + vampHeal);
-        events.push({ t: battle.time, type: "heal", side: actor.side, amount: vampHeal, reason: "vamp" });
+        var vampHeal = Math.min(actor.maxHp - actor.hp, Math.min(hpDmg, actor.buffs.vamp));
+        if (vampHeal > 0) {
+          actor.hp += vampHeal;
+          if (itemRt) itemRt.totalHeal += vampHeal;
+          battle.stats[actor.side].heal += vampHeal;
+          events.push({ t: battle.time, type: "heal", side: actor.side, amount: vampHeal, reason: "vamp", itemUid: srcUid, sourceItemUid: srcUid, vfxType: "heal" });
+        }
       }
       if (itemRt && itemRt.category === "weapon" && target.buffs.thorns > 0) {
         var refl = Math.min(target.buffs.thorns, MAX_DAMAGE);
         var rBlk = Math.min(actor.buffs.block, refl);
         actor.buffs.block -= rBlk;
         actor.hp = Math.max(0, actor.hp - (refl - rBlk));
-        events.push({ t: battle.time, type: "thorns", side: target.side, target: actor.side, amount: refl });
+        battle.stats[target.side].damage += refl;
+        events.push({ t: battle.time, type: "thorns", side: target.side, target: actor.side, amount: refl, sourceItemUid: null, vfxType: "shield" });
       }
       fireTrigger(battle, actor, target, "onHit", itemRt, events, depth + 1);
       fireTrigger(battle, target, actor, "onDamaged", null, events, depth + 1);
       checkLowHpTriggers(battle, target, actor, events, depth + 1);
     } else if (eff === "gainBlock") {
-      amt = Math.round(safeNum(p.amount, 0, 0, 1e6) * mult);
+      var blkScale = 1 + (bMods.blockPerLitStar > 0 ? Math.min(0.6, actor.totalLitStars * bMods.blockPerLitStar) : 0);
+      amt = Math.round(safeNum(p.amount, 0, 0, 1e6) * mult * blkScale);
       tSide.buffs.block = Math.min(99999, tSide.buffs.block + amt);
-      events.push({ t: battle.time, type: "block", side: tSide.side, amount: amt, itemUid: itemRt ? itemRt.uid : null });
+      battle.stats[tSide.side].block += amt;
+      if (itemRt) itemRt.totalBlock += amt;
+      events.push({ t: battle.time, type: "block", side: tSide.side, amount: amt, itemUid: srcUid, sourceItemUid: srcUid, sourceItemId: srcId, vfxType: "shield" });
     } else if (eff === "heal") {
       amt = Math.round(safeNum(p.amount, 0, 0, 1e6) * mult);
       var healed = Math.min(tSide.maxHp - tSide.hp, amt);
       tSide.hp += healed;
-      events.push({ t: battle.time, type: "heal", side: tSide.side, amount: healed, itemUid: itemRt ? itemRt.uid : null });
+      battle.stats[tSide.side].heal += healed;
+      if (itemRt) itemRt.totalHeal += healed;
+      events.push({ t: battle.time, type: "heal", side: tSide.side, amount: healed, itemUid: srcUid, sourceItemUid: srcUid, sourceItemId: srcId, vfxType: "heal" });
     } else if (eff === "gainStamina") {
       amt = safeNum(p.amount, 0, 0, 10);
       tSide.stamina = Math.min(tSide.maxStamina, tSide.stamina + amt);
@@ -1005,7 +1753,16 @@
       stacks = Math.round(safeNum(p.stacks, 0, 0, 500));
       if (tSide.buffs[st] !== undefined && stacks > 0) {
         tSide.buffs[st] = Math.min(9999, tSide.buffs[st] + stacks);
-        events.push({ t: battle.time, type: eff === "applyBuff" ? "buff" : "debuff", side: tSide.side, stat: st, stacks: stacks });
+        if (itemRt) {
+          if (st === "poison") itemRt.totalPoison += stacks;
+          if (st === "burn") itemRt.totalBurn += stacks;
+          if (st === "cold") itemRt.totalChill += stacks;
+        }
+        events.push({
+          t: battle.time, type: eff === "applyBuff" ? "buff" : "debuff",
+          side: tSide.side, actorSide: actor.side, stat: st, stacks: stacks,
+          itemUid: srcUid, sourceItemUid: srcUid, sourceItemId: srcId, vfxType: inferVfxType(itemRt, eff, st)
+        });
       }
     } else if (eff === "cleanseDebuff") {
       st = p.stat;
@@ -1048,7 +1805,9 @@
     } else if (eff === "reflectThorns") {
       amt = Math.round(safeNum(p.amount, 0, 0, 1e6) * mult);
       target.hp = Math.max(0, target.hp - amt);
-      events.push({ t: battle.time, type: "thorns", side: actor.side, target: target.side, amount: amt });
+      battle.stats[actor.side].damage += amt;
+      if (itemRt) itemRt.totalDamage += amt;
+      events.push({ t: battle.time, type: "thorns", side: actor.side, target: target.side, amount: amt, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "shield" });
     } else if (eff === "grantGold") {
       battle.goldEarned[actor.side] += Math.round(safeNum(p.amount, 0, 0, 50));
     } else if (eff === "triggerStarredAgain" && itemRt && depth < 2) {
@@ -1065,19 +1824,29 @@
 
 
   function applyCustomEffect(battle, actor, target, itemRt, key, p, events) {
+    var srcUid = itemRt ? itemRt.uid : null;
     if (key === "vampDrainConvert") {
       var convert = Math.min(actor.buffs.vamp, safeNum(p.amount, 3, 1, 50));
       if (convert > 0) {
         var dmg = Math.round(convert * safeNum(p.mult, 2, 1, 10));
         target.hp = Math.max(0, target.hp - dmg);
-        actor.hp = Math.min(actor.maxHp, actor.hp + dmg);
-        events.push({ t: battle.time, type: "hit", side: actor.side, target: target.side, amount: dmg, custom: key });
+        var hAmt = Math.min(actor.maxHp - actor.hp, dmg);
+        actor.hp += hAmt;
+        battle.stats[actor.side].damage += dmg;
+        battle.stats[actor.side].heal += hAmt;
+        if (itemRt) {
+          itemRt.totalDamage += dmg;
+          itemRt.totalHeal += hAmt;
+        }
+        events.push({ t: battle.time, type: "hit", side: actor.side, target: target.side, amount: dmg, custom: key, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "lightning" });
       }
     } else if (key === "poisonDoubleOnThreshold") {
       var th = safeNum(p.threshold, 10, 1, 200);
       if (target.buffs.poison >= th) {
-        target.buffs.poison = Math.min(999, Math.round(target.buffs.poison * safeNum(p.mult, 1.5, 1.1, 2)));
-        events.push({ t: battle.time, type: "debuff", side: target.side, stat: "poison", stacks: target.buffs.poison, custom: key });
+        var added = Math.round(target.buffs.poison * (safeNum(p.mult, 1.5, 1.1, 2) - 1));
+        target.buffs.poison = Math.min(999, target.buffs.poison + added);
+        if (itemRt) itemRt.totalPoison += added;
+        events.push({ t: battle.time, type: "debuff", side: target.side, actorSide: actor.side, stat: "poison", stacks: added, custom: key, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "poison" });
       }
     } else if (key === "phoenixRevive") {
       if (!actor.revived) {
@@ -1085,7 +1854,8 @@
         var revHp = Math.max(1, Math.round(actor.maxHp * safeNum(p.hpPct, 0.35, 0.1, 0.8)));
         actor.hp = Math.max(actor.hp, revHp);
         actor.buffs.heat += safeNum(p.heat, 4, 0, 50);
-        events.push({ t: battle.time, type: "revive", side: actor.side, amount: revHp });
+        if (itemRt) itemRt.totalHeal += revHp;
+        events.push({ t: battle.time, type: "revive", side: actor.side, amount: revHp, itemUid: srcUid, sourceItemUid: srcUid, vfxType: "fire" });
       }
     } else if (key === "luckyCritCascade") {
       if (actor.buffs.luck >= safeNum(p.threshold, 5, 1, 50)) {
@@ -1144,17 +1914,55 @@
   function executeItemCooldown(battle, actor, target, it, events, depth, freeStamina) {
     if (!freeStamina && it.staminaCost > 0) {
       if (actor.stamina < it.staminaCost) {
-        events.push({ t: battle.time, type: "staminaWait", side: actor.side, itemUid: it.uid });
+        events.push({ t: battle.time, type: "staminaWait", side: actor.side, itemUid: it.uid, sourceItemUid: it.uid });
         return false;
       }
       actor.stamina = Math.max(0, actor.stamina - it.staminaCost);
     }
-    events.push({ t: battle.time, type: "trigger", side: actor.side, itemUid: it.uid, itemId: it.itemId });
+    it.triggerCount += 1;
+    it.lastTriggerTime = battle.time;
+    events.push({
+      t: battle.time, type: "trigger", side: actor.side,
+      itemUid: it.uid, sourceItemUid: it.uid, sourceItemId: it.itemId,
+      category: it.category, vfxType: inferVfxType(it, "trigger")
+    });
     fireTrigger(battle, actor, target, "onCooldown", it, events, depth);
+
+
+    var bMods = actor.badgeMods || {};
+    if ((it.category === "weapon" || it.category === "staff") && bMods.weaponLuckChance > 0 && battle.rng() < bMods.weaponLuckChance) {
+      actor.buffs.luck = Math.min(999, actor.buffs.luck + 1);
+    }
+    if (it.category === "armor" && bMods.bonusBlockOnArmorTrigger > 0) {
+      actor.buffs.block = Math.min(99999, actor.buffs.block + bMods.bonusBlockOnArmorTrigger);
+      it.totalBlock += bMods.bonusBlockOnArmorTrigger;
+      battle.stats[actor.side].block += bMods.bonusBlockOnArmorTrigger;
+    }
+    if (it.category === "potion" && (bMods.potionHealBonus > 0 || bMods.potionRegenBonus > 0)) {
+      if (bMods.potionHealBonus > 0) {
+        var ph = Math.min(actor.maxHp - actor.hp, bMods.potionHealBonus);
+        actor.hp += ph;
+        it.totalHeal += ph;
+        battle.stats[actor.side].heal += ph;
+      }
+      if (bMods.potionRegenBonus > 0) actor.buffs.regen = Math.min(999, actor.buffs.regen + bMods.potionRegenBonus);
+    }
+    if (it.category === "food") {
+      if (bMods.foodStaminaBonus > 0) actor.stamina = Math.min(actor.maxStamina, actor.stamina + bMods.foodStaminaBonus);
+      if (bMods.foodHealBonus > 0) {
+        var fh = Math.min(actor.maxHp - actor.hp, bMods.foodHealBonus);
+        actor.hp += fh;
+        it.totalHeal += fh;
+        battle.stats[actor.side].heal += fh;
+      }
+    }
+
+
     for (var i = 0; i < actor.items.length; i++) {
       var watcher = actor.items[i];
       if (watcher.uid === it.uid) continue;
       if (watcher.starredUids.indexOf(it.uid) >= 0) {
+        events.push({ t: battle.time, type: "starBeam", side: actor.side, fromUid: watcher.uid, toUid: it.uid });
         fireTrigger(battle, actor, target, "onStarItemTrigger", watcher, events, depth + 1);
       }
     }
@@ -1167,20 +1975,47 @@
 
   function createBattle(playerSnap, enemySnap, db, seed) {
     var rng = createRng(safeNum(seed, 777, 1, 2147483647));
-    var pFighter = createFighterFromBoard("player", playerSnap.name || "冒險者", playerSnap.classId, playerSnap.subclassId, playerSnap.maxHp, playerSnap.board, db, 1);
-    var eFighter = createFighterFromBoard("enemy", enemySnap.name || "競技對手", enemySnap.classId, enemySnap.subclassId, enemySnap.maxHp, enemySnap.board, db, enemySnap.scaleMult || 1);
+    var pFighter = createFighterFromBoard(
+      "player", playerSnap.name || "冒險者", playerSnap.classId, playerSnap.subclassId,
+      playerSnap.maxHp, playerSnap.board, db, 1,
+      {
+        skillBadges: playerSnap.skillBadges || [],
+        totalFusions: playerSnap.totalFusions || 0,
+        title: playerSnap.title || "",
+        quote: playerSnap.quote || "",
+        avatarKey: playerSnap.avatarKey || ("hero_" + (playerSnap.classId || "ranger")),
+        badgeKey: playerSnap.badgeKey || null
+      }
+    );
+    var eFighter = createFighterFromBoard(
+      "enemy", enemySnap.name || "競技對手", enemySnap.classId, enemySnap.subclassId,
+      enemySnap.maxHp, enemySnap.board, db, enemySnap.scaleMult || 1,
+      {
+        skillBadges: enemySnap.skillBadges || [],
+        totalFusions: enemySnap.totalFusions || 0,
+        title: enemySnap.title || "",
+        quote: enemySnap.quote || "",
+        avatarKey: enemySnap.avatarKey || ("hero_" + (enemySnap.classId || "ranger")),
+        badgeKey: enemySnap.badgeKey || null,
+        opponentId: enemySnap.opponentId || null
+      }
+    );
     var battle = {
       seed: seed,
       rng: rng,
       tick: 0,
       time: 0,
+      fatigueCountdown: FATIGUE_START_SEC,
       done: false,
       winner: null,
       fatigueTicks: 0,
       player: pFighter,
       enemy: eFighter,
       goldEarned: { player: 0, enemy: 0 },
-      stats: { player: { damage: 0, maxHit: 0 }, enemy: { damage: 0, maxHit: 0 } },
+      stats: {
+        player: { damage: 0, maxHit: 0, block: pFighter.buffs.block, heal: 0, dps: 0 },
+        enemy: { damage: 0, maxHit: 0, block: eFighter.buffs.block, heal: 0, dps: 0 }
+      },
       initEvents: []
     };
 
@@ -1189,6 +2024,11 @@
     for (var s = 0; s < 2; s++) {
       var actor = sides[s][0];
       var opp = sides[s][1];
+      if (actor.pendingEnemyDebuffs) {
+        if (actor.pendingEnemyDebuffs.poison > 0) opp.buffs.poison += actor.pendingEnemyDebuffs.poison;
+        if (actor.pendingEnemyDebuffs.burn > 0) opp.buffs.burn += actor.pendingEnemyDebuffs.burn;
+        if (actor.pendingEnemyDebuffs.cold > 0) opp.buffs.cold += actor.pendingEnemyDebuffs.cold;
+      }
       var clsDef = db.classById[actor.classId];
       if (clsDef && clsDef.passive && clsDef.passive.trigger === "onBattleStart") {
         applyEffect(battle, actor, opp, null, clsDef.passive, battle.initEvents, 0);
@@ -1204,6 +2044,7 @@
     var events = [];
     battle.tick += 1;
     battle.time = Math.round(battle.tick * STEP_MS) / 1000;
+    battle.fatigueCountdown = Math.max(0, Math.round((FATIGUE_START_SEC - battle.time) * 10) / 10);
 
 
     var pairs = [[battle.player, battle.enemy], [battle.enemy, battle.player]];
@@ -1212,12 +2053,18 @@
       var f = pairs[s][0];
       var opp = pairs[s][1];
       f.stamina = Math.min(f.maxStamina, f.stamina + f.staminaRegen * DT);
-      var globalSpeed = safeNum(1 + f.buffs.heat * 0.04 - f.buffs.cold * 0.03, 1, 0.25, 3.5);
+      var coldSlowPerStack = 0.03 * (1 + ((opp.badgeMods && opp.badgeMods.chillSlowBonus) ? opp.badgeMods.chillSlowBonus : 0));
+      var lowHpBoost = (f.hp < f.maxHp * 0.5 && f.badgeMods && f.badgeMods.lowHpHastePct > 0) ? f.badgeMods.lowHpHastePct : 0;
+      var globalSpeed = safeNum(1 + f.buffs.heat * 0.04 + f.teamGemHaste + lowHpBoost - f.buffs.cold * coldSlowPerStack, 1, 0.25, 3.8);
       for (i = 0; i < f.items.length; i++) {
         var it = f.items[i];
-        if (it.cooldown <= 0) continue;
+        if (it.cooldown <= 0) {
+          it.cooldownProgress = 0;
+          continue;
+        }
         if (it.frozenSec > 0) {
           it.frozenSec = Math.max(0, it.frozenSec - DT);
+          it.cooldownProgress = Math.min(1, it.timer / it.cooldown);
           continue;
         }
         it.timer += DT * safeNum(it.speedMult * globalSpeed, 1, 0.2, 4.0);
@@ -1228,6 +2075,7 @@
             it.timer = it.cooldown;
           }
         }
+        it.cooldownProgress = safeNum(it.timer / it.cooldown, 0, 0, 1);
       }
     }
 
@@ -1235,21 +2083,26 @@
     if (battle.tick % 20 === 0) {
       for (s = 0; s < 2; s++) {
         var bf = pairs[s][0];
+        var bOpp = pairs[s][1];
         if (bf.buffs.burn > 0) {
-          var bDmg = bf.buffs.burn;
+          var bMult = (bOpp.badgeMods && bOpp.badgeMods.burnDamageMult) ? bOpp.badgeMods.burnDamageMult : 1;
+          var bDmg = Math.max(1, Math.round(bf.buffs.burn * bMult));
           var bBlk = Math.min(bf.buffs.block, bDmg);
           bf.buffs.block -= bBlk;
           bf.hp = Math.max(0, bf.hp - (bDmg - bBlk));
           bf.buffs.burn = Math.max(0, bf.buffs.burn - 1);
-          events.push({ t: battle.time, type: "burn", side: bf.side, amount: bDmg });
+          battle.stats[bOpp.side].damage += bDmg;
+          events.push({ t: battle.time, type: "burn", side: bf.side, amount: bDmg, sourceItemUid: null, vfxType: "fire" });
         }
       }
       if (battle.time >= FATIGUE_START_SEC) {
         battle.fatigueTicks += 1;
-        var fatDmg = battle.fatigueTicks * 2;
-        battle.player.hp = Math.max(0, battle.player.hp - fatDmg);
-        battle.enemy.hp = Math.max(0, battle.enemy.hp - fatDmg);
-        events.push({ t: battle.time, type: "fatigue", amount: fatDmg });
+        var baseFat = battle.fatigueTicks * 2;
+        var pFat = Math.max(1, Math.round(baseFat * ((battle.player.badgeMods && battle.player.badgeMods.fatigueDamageMult) ? battle.player.badgeMods.fatigueDamageMult : 1)));
+        var eFat = Math.max(1, Math.round(baseFat * ((battle.enemy.badgeMods && battle.enemy.badgeMods.fatigueDamageMult) ? battle.enemy.badgeMods.fatigueDamageMult : 1)));
+        battle.player.hp = Math.max(0, battle.player.hp - pFat);
+        battle.enemy.hp = Math.max(0, battle.enemy.hp - eFat);
+        events.push({ t: battle.time, type: "fatigue", amount: pFat, enemyAmount: eFat, sourceItemUid: null, vfxType: "fire" });
       }
     }
 
@@ -1257,17 +2110,25 @@
     if (battle.tick % 40 === 0) {
       for (s = 0; s < 2; s++) {
         var pf = pairs[s][0];
+        var pOpp = pairs[s][1];
         if (pf.buffs.poison > 0) {
           pf.hp = Math.max(0, pf.hp - pf.buffs.poison);
-          events.push({ t: battle.time, type: "poison", side: pf.side, amount: pf.buffs.poison });
+          battle.stats[pOpp.side].damage += pf.buffs.poison;
+          events.push({ t: battle.time, type: "poison", side: pf.side, amount: pf.buffs.poison, sourceItemUid: null, vfxType: "poison" });
         }
         if (pf.buffs.regen > 0 && pf.hp > 0) {
           var rHeal = Math.min(pf.maxHp - pf.hp, pf.buffs.regen);
           pf.hp += rHeal;
-          events.push({ t: battle.time, type: "heal", side: pf.side, amount: rHeal, reason: "regen" });
+          battle.stats[pf.side].heal += rHeal;
+          events.push({ t: battle.time, type: "heal", side: pf.side, amount: rHeal, reason: "regen", sourceItemUid: null, vfxType: "heal" });
         }
       }
     }
+
+
+    var denom = Math.max(0.5, battle.time);
+    battle.stats.player.dps = Math.round((battle.stats.player.damage / denom) * 10) / 10;
+    battle.stats.enemy.dps = Math.round((battle.stats.enemy.damage / denom) * 10) / 10;
 
 
     checkLowHpTriggers(battle, battle.player, battle.enemy, events, 0);
@@ -1286,11 +2147,39 @@
         battle.winner = pPct >= ePct ? "player" : "enemy";
       }
       if (battle.winner === "player") {
+        if (battle.player.bonusGoldOnWin > 0) battle.goldEarned.player += battle.player.bonusGoldOnWin;
         fireTrigger(battle, battle.player, battle.enemy, "onRoundWin", null, events, 0);
       }
       events.push({ t: battle.time, type: "end", winner: battle.winner });
     }
     return events;
+  }
+
+
+  function getBattleItemStats(battle, side) {
+    if (!battle) return [];
+    var f = side === "enemy" ? battle.enemy : battle.player;
+    if (!f || !Array.isArray(f.items)) return [];
+    var rows = [];
+    for (var i = 0; i < f.items.length; i++) {
+      var it = f.items[i];
+      var score = it.totalDamage + it.totalBlock + it.totalHeal + it.totalPoison * 2;
+      rows.push({
+        uid: it.uid,
+        itemId: it.itemId,
+        name: it.name,
+        category: it.category,
+        rarity: it.rarity,
+        triggerCount: it.triggerCount,
+        totalDamage: it.totalDamage,
+        totalBlock: it.totalBlock,
+        totalHeal: it.totalHeal,
+        totalPoison: it.totalPoison,
+        score: score
+      });
+    }
+    rows.sort(function (a, b) { return b.score - a.score; });
+    return rows;
   }
 
 
@@ -1303,7 +2192,11 @@
       enemyHp: battle.enemy.hp,
       goldEarned: battle.goldEarned.player,
       playerDamage: battle.stats.player.damage,
-      maxHit: battle.stats.player.maxHit
+      playerBlock: battle.stats.player.block,
+      playerHeal: battle.stats.player.heal,
+      maxHit: battle.stats.player.maxHit,
+      playerItemStats: getBattleItemStats(battle, "player"),
+      enemyItemStats: getBattleItemStats(battle, "enemy")
     };
   }
 
@@ -1316,17 +2209,24 @@
 
 
   function createGhostSnapshot(run, db) {
+    var cls = db.classById[run.classId];
     return {
       id: "g_" + run.seed + "_r" + run.round,
       round: run.round,
+      name: (cls ? cls.name : "冒險者") + "幽靈",
+      title: "往屆旅人 R" + run.round,
+      quote: "這是你在第 " + run.round + " 回合留下的行囊印記。",
+      avatarKey: "hero_" + (run.classId || "ranger"),
+      badgeKey: run.subclassId && db.subclassBadges ? db.subclassBadges[run.subclassId] : null,
       classId: run.classId,
       subclassId: run.subclassId,
+      skillBadges: Array.isArray(run.skillBadges) ? run.skillBadges.slice() : [],
       maxHp: getPlayerMaxHp(run, db),
       board: {
         cols: run.board.cols,
         rows: run.board.rows,
         bags: run.board.bags.map(function (b) { return { uid: b.uid, bagId: b.bagId, x: b.x, y: b.y, rot: b.rot }; }),
-        items: run.board.items.map(function (it) { return { uid: it.uid, itemId: it.itemId, x: it.x, y: it.y, rot: it.rot }; })
+        items: run.board.items.map(function (it) { return { uid: it.uid, itemId: it.itemId, x: it.x, y: it.y, rot: it.rot, sockets: Array.isArray(it.sockets) ? it.sockets.slice() : [] }; })
       },
       createdAt: Date.now()
     };
@@ -1344,18 +2244,25 @@
   }
 
 
-  function buildBoardFromAi(ai, db) {
+  function buildBoardFromAi(ai, db, round, rng) {
     var board = { cols: 7, rows: 5, bags: [], items: [], storage: [] };
-    var defaultBag = db.bags[0] ? db.bags[0].id : "bag_leather";
-    board.bags.push({ uid: "ab1", bagId: defaultBag, x: 1, y: 1, rot: 0 });
-    board.bags.push({ uid: "ab2", bagId: defaultBag, x: 3, y: 1, rot: 0 });
-    board.bags.push({ uid: "ab3", bagId: defaultBag, x: 1, y: 3, rot: 0 });
-    board.bags.push({ uid: "ab4", bagId: defaultBag, x: 3, y: 3, rot: 0 });
+    var cls = db.classById[ai.classId];
+    var mainBag = (cls && cls.starterBagId && db.bagById[cls.starterBagId]) ? cls.starterBagId : (db.bags[0] ? db.bags[0].id : "bag_leather");
+    var altBag = db.bags.length > 2 ? db.bags[(round || 1) % db.bags.length].id : mainBag;
+    board.bags.push({ uid: "ab1", bagId: mainBag, x: 1, y: 1, rot: 0 });
+    board.bags.push({ uid: "ab2", bagId: altBag, x: 3, y: 1, rot: 0 });
+    board.bags.push({ uid: "ab3", bagId: mainBag, x: 1, y: 3, rot: 0 });
+    board.bags.push({ uid: "ab4", bagId: mainBag, x: 3, y: 3, rot: 0 });
     var src = ai.items || [];
+    var gemKeys = Object.keys(db.gemEffects || {});
     for (var i = 0; i < src.length; i++) {
-      if (db.itemById[src[i].itemId]) {
-        board.items.push({ uid: "ai_it_" + i, itemId: src[i].itemId, x: src[i].x, y: src[i].y, rot: src[i].rot || 0 });
+      var def = db.itemById[src[i].itemId];
+      if (!def) continue;
+      var socks = [];
+      if ((round || 1) >= 6 && gemKeys.length > 0 && getMaxSocketsForItem(def) > 0 && rng && rng() < 0.35) {
+        socks.push(pickOne(rng, gemKeys));
       }
+      board.items.push({ uid: "ai_it_" + i, itemId: src[i].itemId, x: src[i].x, y: src[i].y, rot: src[i].rot || 0, sockets: socks });
     }
     return board;
   }
@@ -1372,18 +2279,61 @@
     }
     var endlessMult = run.endless ? safeNum(Math.pow(1.18, Math.max(0, run.round - 18)), 1, 1, 50) : 1;
     var ascMult = 1 + run.ascension * 0.06;
-    if (matchedGhosts.length > 0 && rng() < 0.45) {
+    if (matchedGhosts.length > 0 && rng() < 0.35) {
       var gh = pickOne(rng, matchedGhosts);
       return {
         source: "ghost",
-        name: "幽靈旅人 R" + gh.round,
+        name: gh.name || ("幽靈旅人 R" + gh.round),
+        title: gh.title || "往屆行囊映像",
+        quote: gh.quote || "跨越時空前來切磋的冒險者！",
+        avatarKey: gh.avatarKey || ("hero_" + (gh.classId || "ranger")),
+        badgeKey: gh.badgeKey || (gh.subclassId && db.subclassBadges ? db.subclassBadges[gh.subclassId] : null),
         classId: gh.classId || "ranger",
         subclassId: gh.subclassId || null,
+        skillBadges: Array.isArray(gh.skillBadges) ? gh.skillBadges.slice() : [],
         maxHp: gh.maxHp || getPlayerMaxHp(run, db),
         scaleMult: endlessMult * ascMult,
         board: gh.board
       };
     }
+
+
+    var namedList = [];
+    if (Array.isArray(db.namedOpponents) && db.namedOpponents.length > 0) {
+      for (i = 0; i < db.namedOpponents.length; i++) {
+        var no = db.namedOpponents[i];
+        if (run.round >= (no.minRound || 1) && run.round <= (no.maxRound || 99)) namedList.push(no);
+      }
+      var pickedNamed = pickOne(rng, namedList.length ? namedList : db.namedOpponents);
+      if (pickedNamed) {
+        var baseAi = db.aiBuildById[pickedNamed.aiBuildId] || db.aiBuilds[0] || { name: pickedNamed.name, classId: pickedNamed.classId, maxHp: 50 + run.round * 7, items: [] };
+        var oppBadges = [];
+        if (run.round >= 5 && db.skillBadges.length > 0) {
+          oppBadges.push(pickOne(rng, db.skillBadges).id);
+        }
+        if (run.round >= 11 && db.skillBadges.length > 1) {
+          var b2 = pickOne(rng, db.skillBadges).id;
+          if (oppBadges.indexOf(b2) < 0) oppBadges.push(b2);
+        }
+        return {
+          source: "named",
+          opponentId: pickedNamed.id,
+          name: pickedNamed.name,
+          title: pickedNamed.title || "",
+          quote: pickedNamed.quote || "",
+          avatarKey: pickedNamed.avatarKey || ("hero_" + (pickedNamed.classId || "ranger")),
+          badgeKey: pickedNamed.badgeKey || null,
+          classId: pickedNamed.classId || baseAi.classId || "ranger",
+          subclassId: pickedNamed.subclassId || baseAi.subclassId || null,
+          skillBadges: oppBadges,
+          maxHp: Math.round(safeNum(baseAi.maxHp, 52 + run.round * 7, 30, 5000)),
+          scaleMult: endlessMult * ascMult,
+          board: buildBoardFromAi(baseAi, db, run.round, rng)
+        };
+      }
+    }
+
+
     var candidates = [];
     for (i = 0; i < db.aiBuilds.length; i++) {
       var ai = db.aiBuilds[i];
@@ -1393,16 +2343,22 @@
     return {
       source: "ai",
       name: chosen.name,
+      title: "競技挑戰者",
+      quote: "準備好接招了嗎？",
+      avatarKey: "hero_" + (chosen.classId || "ranger"),
+      badgeKey: chosen.subclassId && db.subclassBadges ? db.subclassBadges[chosen.subclassId] : null,
       classId: chosen.classId || "ranger",
       subclassId: chosen.subclassId || null,
+      skillBadges: [],
       maxHp: Math.round(safeNum(chosen.maxHp, 50 + run.round * 6, 30, 5000)),
       scaleMult: endlessMult * ascMult,
-      board: buildBoardFromAi(chosen, db)
+      board: buildBoardFromAi(chosen, db, run.round, rng)
     };
   }
 
 
   function resolveRoundAfterBattle(run, db, battleResult) {
+    clearUndoStack(run);
     var won = battleResult.winner === "player";
     if (won) run.wins += 1;
     else run.lives = Math.max(0, run.lives - 1);
@@ -1430,8 +2386,13 @@
       run.gold += roundIncome;
       run.shop.rerollCost = 2;
       run.shop.rerollsUsed = 0;
+      run.shop.freeRerollUsed = false;
       triggerShopEnterEffects(run, db);
       if (run.round === 8 && !run.subclassId) run.subclassPending = true;
+      var doneBadges = Array.isArray(run.skillBadgeRoundsDone) ? run.skillBadgeRoundsDone : [];
+      if ((run.round === 3 || run.round === 10) && doneBadges.indexOf(run.round) < 0) {
+        rollSkillBadgeOffer(run, db, createRng(run.seed + run.round * 211));
+      }
       rollShop(run, db, createRng(run.seed + run.round * 97));
     }
 
@@ -1441,7 +2402,8 @@
       fused: fused,
       completedCampaign: completedCampaign,
       gameOver: gameOver,
-      subclassPending: run.subclassPending
+      subclassPending: run.subclassPending,
+      skillBadgePending: run.skillBadgePending
     };
   }
 
@@ -1453,6 +2415,7 @@
     run.gold += 14;
     run.shop.rerollCost = 2;
     run.shop.rerollsUsed = 0;
+    run.shop.freeRerollUsed = false;
     rollShop(run, db, createRng(run.seed + run.round * 131));
     return run;
   }
@@ -1465,6 +2428,9 @@
       classId: run.classId,
       subclassId: run.subclassId,
       subclassPending: run.subclassPending,
+      skillBadges: Array.isArray(run.skillBadges) ? run.skillBadges : [],
+      skillBadgePending: run.skillBadgePending || null,
+      skillBadgeRoundsDone: Array.isArray(run.skillBadgeRoundsDone) ? run.skillBadgeRoundsDone : [],
       round: run.round,
       wins: run.wins,
       maxWins: run.maxWins,
@@ -1485,19 +2451,34 @@
     if (!data || !data.board) return null;
     var r = deepClone(data);
     r.lastFusions = [];
+    r.undoStack = [];
+    if (!Array.isArray(r.skillBadges)) r.skillBadges = [];
+    if (!Array.isArray(r.skillBadgeRoundsDone)) r.skillBadgeRoundsDone = [];
+    if (r.skillBadgePending === undefined) r.skillBadgePending = null;
+    if (r.shop && r.shop.freeRerollUsed === undefined) r.shop.freeRerollUsed = false;
+    if (r.board && Array.isArray(r.board.items)) {
+      for (var i = 0; i < r.board.items.length; i++) ensureItemSockets(r.board.items[i]);
+    }
+    if (r.board && Array.isArray(r.board.storage)) {
+      for (var j = 0; j < r.board.storage.length; j++) {
+        if (r.board.storage[j].kind === "item") ensureItemSockets(r.board.storage[j]);
+      }
+    }
     return r;
   }
 
 
   function runHeadlessSim(options) {
     var opts = options || {};
-    var totalRuns = safeNum(opts.runs, 50, 1, 500);
+    var totalRuns = safeNum(opts.runs, 200, 1, 500);
     var db = opts.db || mergeDataParts(opts.parts || null);
     var baseSeed = safeNum(opts.seed, 2026, 1, 1e9);
     var sumWins = 0;
     var sumRounds = 0;
     var campaignClears = 0;
     var totalFusions = 0;
+    var totalSocketedGems = 0;
+    var totalBadgesChosen = 0;
     var maxHit = 0;
     var nanCount = 0;
     var ghostPool = [];
@@ -1513,15 +2494,50 @@
         if (run.subclassPending && cls && cls.subclasses && cls.subclasses.length > 0) {
           chooseSubclass(run, db, cls.subclasses[r % cls.subclasses.length]);
         }
+        if (Array.isArray(run.skillBadgePending) && run.skillBadgePending.length > 0) {
+          var chosenB = chooseSkillBadge(run, db, run.skillBadgePending[r % run.skillBadgePending.length]);
+          if (chosenB.ok) totalBadgesChosen += 1;
+        }
+        if (r === 0 && safety === 1) {
+          pushUndoSnapshot(run);
+          undoLastAction(run);
+        }
         for (var oi = 0; oi < run.shop.offers.length; oi++) {
           var of = run.shop.offers[oi];
           if (!of.bought && run.gold >= of.cost) buyOffer(run, db, of.uid);
         }
-        var pSnap = { name: "模擬玩家", classId: run.classId, subclassId: run.subclassId, maxHp: getPlayerMaxHp(run, db), board: run.board };
+        var gemsOnBoard = [];
+        var targetsOnBoard = [];
+        var bi;
+        for (bi = 0; bi < run.board.items.length; bi++) {
+          var bItem = run.board.items[bi];
+          var bDef = db.itemById[bItem.itemId];
+          if (!bDef) continue;
+          if (bDef.category === "gem" && db.gemEffects[bItem.itemId]) gemsOnBoard.push(bItem);
+          else if (getMaxSocketsForItem(bDef) > (bItem.sockets ? bItem.sockets.length : 0)) targetsOnBoard.push(bItem);
+        }
+        if (gemsOnBoard.length > 0 && targetsOnBoard.length > 0) {
+          var sockRes = socketGem(run, db, gemsOnBoard[0].uid, targetsOnBoard[0].uid);
+          if (sockRes.ok) totalSocketedGems += 1;
+        }
+        if (run.board.items.length > 0 && r < 5) {
+          findCraftHints(run, db, run.board.items[0].itemId, run.board.items[0].uid);
+        }
+        var pSnap = {
+          name: "模擬玩家",
+          classId: run.classId,
+          subclassId: run.subclassId,
+          skillBadges: run.skillBadges,
+          totalFusions: run.stats.totalFusions,
+          maxHp: getPlayerMaxHp(run, db),
+          board: run.board
+        };
         var eSnap = pickOpponent(run, db, ghostPool, rng);
         var battle = createBattle(pSnap, eSnap, db, run.seed + run.round * 17);
         var res = runBattleToEnd(battle);
-        if (!Number.isFinite(res.playerDamage) || !Number.isFinite(res.playerHp)) nanCount += 1;
+        if (!Number.isFinite(res.playerDamage) || !Number.isFinite(res.playerHp) || !Number.isFinite(battle.stats.player.dps)) {
+          nanCount += 1;
+        }
         if (res.maxHit > maxHit) maxHit = res.maxHit;
         ghostPool = pushGhostToPool(ghostPool, createGhostSnapshot(run, db));
         var post = resolveRoundAfterBattle(run, db, res);
@@ -1543,6 +2559,8 @@
       avgRounds: Math.round((sumRounds / totalRuns) * 100) / 100,
       winRate: Math.round((campaignClears / totalRuns) * 1000) / 1000,
       totalFusions: totalFusions,
+      totalSocketedGems: totalSocketedGems,
+      totalBadgesChosen: totalBadgesChosen,
       maxHit: maxHit,
       nanCount: nanCount,
       ghostPoolCount: ghostPool.length
@@ -1555,12 +2573,19 @@
   root.BACKPACK_ENGINE = {
     STEP_MS: STEP_MS,
     MANIFEST: ENGINE_MANIFEST,
+    MAX_UNDO: MAX_UNDO,
     safeNum: safeNum,
     createRng: createRng,
     rotateShapeAndStars: rotateShapeAndStars,
     rotateCells: rotateCells,
     getFallbackData: getFallbackData,
     mergeDataParts: mergeDataParts,
+    getMaxSocketsForItem: getMaxSocketsForItem,
+    socketGem: socketGem,
+    unsocketGem: unsocketGem,
+    pushUndoSnapshot: pushUndoSnapshot,
+    undoLastAction: undoLastAction,
+    clearUndoStack: clearUndoStack,
     buildBoardOccupancy: buildBoardOccupancy,
     canPlaceBag: canPlaceBag,
     canPlaceItem: canPlaceItem,
@@ -1571,18 +2596,26 @@
     autoPlaceBag: autoPlaceBag,
     computeStarLinks: computeStarLinks,
     findFusionLinks: findFusionLinks,
+    findCraftHints: findCraftHints,
     applyPostBattleFusions: applyPostBattleFusions,
+    getRarityOddsForRound: getRarityOddsForRound,
     createRun: createRun,
     resizeBoard: resizeBoard,
     chooseSubclass: chooseSubclass,
+    rollSkillBadgeOffer: rollSkillBadgeOffer,
+    chooseSkillBadge: chooseSkillBadge,
+    getSkillBadgeMods: getSkillBadgeMods,
     rollShop: rollShop,
     rerollShop: rerollShop,
     buyOffer: buyOffer,
     sellItem: sellItem,
     getPlayerMaxHp: getPlayerMaxHp,
+    stashAllItems: stashAllItems,
+    getStaminaStats: getStaminaStats,
     createBattle: createBattle,
     stepBattle: stepBattle,
     runBattleToEnd: runBattleToEnd,
+    getBattleItemStats: getBattleItemStats,
     createGhostSnapshot: createGhostSnapshot,
     pushGhostToPool: pushGhostToPool,
     pickOpponent: pickOpponent,

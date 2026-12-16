@@ -1,1179 +1,3047 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>行囊激鬥｜Roguelike Arcade</title>
-  <script>
-    window.__RL_PART_QUEUE__ = window.__RL_PART_QUEUE__ || Object.create(null);
-    window.RL_REGISTER = window.RL_REGISTER || function(g, p, d) {
-      (window.__RL_PART_QUEUE__[g] = window.__RL_PART_QUEUE__[g] || Object.create(null))[p] = d;
-    };
-  </script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>行囊激鬥 — Pocket Brawl v2.0</title>
   <script defer src="../../shared/hub-bridge.js"></script>
-  <script defer src="./engine-core.js"></script>
-  <script defer src="./data-classes.js"></script>
-  <script defer src="./data-items-a.js"></script>
-  <script defer src="./data-items-b.js"></script>
-  <script defer src="./data-items-c.js"></script>
-  <script defer src="./data-items-d.js"></script>
-  <script defer src="./data-meta.js"></script>
+  <script defer src="data-classes.js"></script>
+  <script defer src="data-items-a.js"></script>
+  <script defer src="data-items-b.js"></script>
+  <script defer src="data-items-c.js"></script>
+  <script defer src="data-items-d.js"></script>
+  <script defer src="data-meta.js"></script>
+  <script defer src="data-v2.js"></script>
+  <script defer src="engine-core.js"></script>
   <style>
     :root {
-      --bg-wood: #2b1d14;
-      --paper: #f6ebd4;
-      --paper-dark: #e6d2ad;
-      --ink: #332013;
-      --accent: #c86428;
-      --gold: #eab308;
-      --blue: #38bdf8;
-      --green: #22c55e;
-      --red: #dc2626;
-      --border: #8b5a2b;
+      --bg-wood: #2e1f16;
+      --bg-parchment: #f6ebd5;
+      --bg-parchment-2: #ead7b7;
+      --bg-card: #fbf3e3;
+      --ink-dark: #362115;
+      --ink-mid: #6b4b35;
+      --gold: #d4962a;
+      --gold-bright: #f5c84c;
+      --green: #3f8a52;
+      --red: #c94638;
+      --blue: #3b7ec4;
+      --purple: #7d52b8;
+      --border-warm: #b99364;
+      --shadow-soft: 0 6px 18px rgba(42, 24, 12, 0.22);
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
-      background: radial-gradient(circle at 50% 25%, #4a3121, #24160e);
-      color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
-      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #4d3524 0%, #261810 100%);
+      color: var(--ink-dark);
+      font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
     }
     #app {
-      position: relative; width: 100%; height: 100dvh; display: flex; flex-direction: column;
-      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      display: flex; flex-direction: column; width: 100vw; height: 100vh;
+      max-width: 1440px; margin: 0 auto; overflow: hidden;
     }
-    .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
-    .screen.active { display: flex; }
-    #titleScreen {
-      align-items: center; justify-content: center; padding: 20px;
-      overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
-      background-size: cover; background-position: center;
+
+
+    /* Top Bar — Clean & Zero Overlap */
+    #topBar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      height: 58px; padding: 0 14px; flex-shrink: 0;
+      background: linear-gradient(180deg, #4b3222 0%, #372317 100%);
+      border-bottom: 2px solid #8c6239;
+      color: #fdf3df;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+      z-index: 20;
     }
-    .title-overlay {
-      width: 100%; max-width: 560px; background: rgba(246, 235, 212, 0.94);
-      border: 3px solid var(--border); border-radius: 20px; padding: 20px;
-      box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center;
+    #topBarLeft { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    #topHeroCluster { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hero-mini-avatar {
+      width: 42px; height: 42px; border-radius: 10px; object-fit: cover;
+      border: 2px solid var(--gold-bright); background: #2c1d13; flex-shrink: 0;
     }
-    .title-logo { font-size: 30px; font-weight: 900; color: #5c2d0c; margin: 0 0 6px; letter-spacing: 2px; }
-    .title-sub { font-size: 13px; color: #7c4d2b; margin: 0 0 14px; }
-    .class-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .class-card {
-      background: #fff7e6; border: 2px solid #c9a679; border-radius: 12px; padding: 8px 6px;
-      cursor: pointer; min-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-      transition: transform 0.12s, border-color 0.12s;
+    .hero-title-block { display: flex; flex-direction: column; line-height: 1.2; }
+    .hero-name-row { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; }
+    .sub-pill {
+      font-size: 11px; padding: 2px 7px; border-radius: 99px;
+      background: rgba(245, 200, 76, 0.22); border: 1px solid var(--gold-bright); color: #ffe7a3;
     }
-    .class-card.selected { border-color: var(--accent); background: #ffedd5; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(200,100,40,0.3); }
-    .class-card img { width: 44px; height: 44px; object-fit: contain; margin-bottom: 4px; }
-    .class-card .c-name { font-size: 14px; font-weight: 800; }
-    .class-card .c-hp { font-size: 12px; color: #8c5a32; }
+    .badge-strip { display: flex; gap: 4px; margin-top: 2px; }
+    .mini-skill-chip img { width: 14px; height: 14px; object-fit: contain; vertical-align: middle; margin-right: 3px; }
+    .mini-skill-chip {
+      font-size: 11px; padding: 1px 6px; border-radius: 6px;
+      background: rgba(255, 245, 224, 0.14); border: 1px solid rgba(255, 228, 173, 0.45);
+      color: #ffefc7; white-space: nowrap;
+    }
+    #topStatsCluster { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+    .stat-pill {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 99px; font-weight: 700; font-size: 14px;
+      background: rgba(25, 14, 8, 0.45); border: 1px solid rgba(212, 150, 42, 0.5);
+      color: #fff6e5; white-space: nowrap;
+    }
+    .stat-pill img.hud-ic { width: 20px; height: 20px; object-fit: contain; }
+    .stat-pill.gold { border-color: var(--gold-bright); color: #ffe27a; }
+    .stat-pill.lives { border-color: #e06b5c; color: #ffb9b0; }
+    .stat-pill.stamina-ok { border-color: #6bc97a; color: #c7ffd0; font-size: 12px; }
+    .stat-pill.stamina-low { border-color: #f07e4a; color: #ffd2ba; font-size: 12px; }
+    #topActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+
+    /* Tactile Buttons */
     .btn {
-      min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 12px; border: 2px solid #6b3c17;
-      background: linear-gradient(180deg, #e58e49, #b8561e); color: #fff; font-weight: 800; font-size: 14px;
-      cursor: pointer; box-shadow: 0 3px 0 #5c2d0c; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 12px; border: 2px solid #8c6239;
+      background: linear-gradient(180deg, #fbf0d9 0%, #e4c99b 100%);
+      color: var(--ink-dark); font-weight: 700; font-size: 14px; cursor: pointer;
+      box-shadow: 0 3px 0 #704927, inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      white-space: nowrap;
     }
-    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5c2d0c; }
-    .btn.sec { background: linear-gradient(180deg, #f3e2be, #d8ba88); color: var(--ink); border-color: var(--border); box-shadow: 0 3px 0 #7c4d2b; }
-    .btn.blue { background: linear-gradient(180deg, #38bdf8, #0284c7); border-color: #075985; box-shadow: 0 3px 0 #075985; }
-    .btn.green { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: #14532d; box-shadow: 0 3px 0 #14532d; }
-    .btn.danger { background: linear-gradient(180deg, #f87171, #dc2626); border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .hud-bar {
-      display: flex; align-items: center; justify-content: space-between; gap: 6px;
-      padding: 6px 10px 6px 86px; background: rgba(44, 28, 17, 0.92); color: #fef3c7;
-      border-bottom: 2px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+    .btn:active { transform: scale(0.95) translateY(1px); filter: brightness(1.04); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn img.btn-ic { width: 20px; height: 20px; object-fit: contain; }
+    .btn-primary {
+      background: linear-gradient(180deg, #f7cf5b 0%, #d48d22 100%);
+      border-color: #8a510c; color: #2b1606;
+      box-shadow: 0 3px 0 #734008, inset 0 1px 0 rgba(255, 255, 255, 0.65);
     }
-    .hud-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-    .pill {
-      background: rgba(255,244,214,0.14); border: 1px solid rgba(234,179,8,0.45);
-      border-radius: 99px; padding: 3px 9px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    .btn-active-mode {
+      background: linear-gradient(180deg, #98d99c 0%, #58a65e 100%);
+      border-color: #2c6631; color: #122b14;
     }
-    .pill.endless { background: #7e22ce; border-color: #e879f9; color: #fff; }
-    .main-area {
-      flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px;
+    .btn-dark {
+      background: linear-gradient(180deg, #5c3e2b 0%, #3d271a 100%);
+      border-color: #9e7448; color: #fff4df;
+      box-shadow: 0 2px 0 #21130b;
     }
-    @media (min-width: 820px) and (orientation: landscape) {
-      .main-area { flex-direction: row; }
-      .shop-pane { width: 320px; flex-shrink: 0; order: 1; }
-      .board-pane { flex: 1; order: 2; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 9px; }
+    .ready-dot {
+      position: absolute; top: -5px; right: -5px; width: 14px; height: 14px;
+      border-radius: 50%; background: #ff6238; border: 2px solid #fff5d6;
+      animation: pulseDot 1.2s infinite ease-in-out;
     }
-    .board-pane {
-      flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
-      background: rgba(246, 235, 212, 0.9); border: 2px solid var(--border); border-radius: 14px; overflow: hidden;
+    @keyframes pulseDot { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+
+
+    /* Main Workspace */
+    #mainArea {
+      flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden;
+      padding: 10px 12px; gap: 12px;
     }
-    #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
-    .shop-pane {
-      background: rgba(246, 235, 212, 0.94); border: 2px solid var(--border); border-radius: 14px;
-      padding: 8px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+
+
+    /* Shop Phase: Left 36% Shop Counter */
+    #shopPanel {
+      width: 36%; min-width: 330px; max-width: 475px;
+      display: flex; flex-direction: column; gap: 8px;
+      background: linear-gradient(180deg, var(--bg-parchment) 0%, var(--bg-parchment-2) 100%);
+      border: 3px solid var(--border-warm); border-radius: 18px;
+      padding: 10px 12px; box-shadow: var(--shadow-soft);
+      overflow: hidden;
     }
-    .shop-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .shop-title-wrap { display: flex; align-items: center; gap: 6px; }
-    .shopkeeper-avatar { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; background: #fff7e6; border: 1.5px solid #c9a679; display: none; }
-    .shop-list { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
-    @media (min-width: 820px) and (orientation: landscape) {
-      .shop-list { flex-wrap: wrap; overflow-y: auto; overflow-x: hidden; }
+    #app.phase-battle #shopPanel { display: none; }
+    .shopkeeper-row {
+      position: relative; display: flex; align-items: center; gap: 10px;
+      background: rgba(138, 96, 54, 0.12); border: 1px solid rgba(138, 96, 54, 0.35);
+      border-radius: 14px; padding: 8px 10px;
+    }
+    .shop-sign-bg {
+      position: absolute; right: 92px; top: 4px; height: 22px; opacity: 0.25; pointer-events: none;
+    }
+    .shopkeeper-avatar {
+      width: 68px; height: 68px; border-radius: 14px; object-fit: cover;
+      border: 2px solid var(--gold); background: #3b2618; flex-shrink: 0;
+    }
+    .shopkeeper-info { flex: 1; min-width: 0; }
+    .shopkeeper-quote { font-size: 13px; color: var(--ink-dark); line-height: 1.35; font-weight: 600; }
+    .reroll-rope-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 78px; padding: 6px 4px; border-radius: 12px;
+      background: linear-gradient(180deg, #fae2a3 0%, #d99b38 100%);
+      border: 2px solid #8a5612; color: #2b1606; font-weight: 800; font-size: 12px;
+      cursor: pointer; box-shadow: 0 3px 0 #70410b; flex-shrink: 0;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .reroll-rope-btn.pulling { transform: translateY(8px) scale(0.94); }
+    .reroll-rope-btn img { width: 32px; height: 32px; object-fit: contain; }
+
+
+    .odds-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .odds-bar {
+      display: flex; height: 10px; border-radius: 99px; overflow: hidden;
+      background: #cbb695; border: 1px solid #9c7c54;
+    }
+    .odds-seg { height: 100%; transition: width 0.3s ease; }
+    .odds-legend {
+      display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-mid); font-weight: 600;
+    }
+
+
+    /* Shop Offers Grid */
+    #shopOffers {
+      flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      overflow-y: auto; padding: 3px 2px; align-content: start;
     }
     .offer-card {
-      flex: 0 0 116px; background: #fff9ec; border: 2px solid #c9a679; border-radius: 10px;
-      padding: 6px; display: flex; flex-direction: column; gap: 3px; position: relative; cursor: pointer;
+      position: relative; display: flex; flex-direction: column; gap: 5px;
+      padding: 8px; border-radius: 14px; background: var(--bg-card);
+      border: 2px solid #c5a374; cursor: pointer;
+      box-shadow: 0 2px 6px rgba(58, 37, 24, 0.12);
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .offer-card.bought { opacity: 0.35; pointer-events: none; }
-    .offer-card.locked { border-color: var(--blue); background: #f0f9ff; }
-    .offer-head { display: flex; align-items: center; gap: 5px; }
-    .offer-icon { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
-    .offer-title { font-size: 12px; font-weight: 800; line-height: 1.2; }
-    .offer-meta { font-size: 12px; color: #7c4d2b; display: flex; justify-content: space-between; align-items: center; }
-    .sale-tag { background: #dc2626; color: #fff; font-size: 11px; padding: 1px 4px; border-radius: 4px; font-weight: 800; }
-    .storage-row { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; -webkit-overflow-scrolling: touch; align-items: center; min-height: 44px; padding: 2px 0; }
-    .st-chip {
-      flex: 0 0 auto; min-height: 40px; padding: 4px 10px; border-radius: 10px; background: #fde68a;
-      border: 2px solid #b45309; font-size: 12px; font-weight: 800; cursor: pointer;
+    .offer-card:active { transform: scale(0.97); }
+    .offer-card.bought { opacity: 0.35; pointer-events: none; filter: grayscale(0.7); }
+    .offer-card.craft-match { border-color: #3b7ec4; box-shadow: 0 0 0 2px rgba(59, 126, 196, 0.32); }
+    .offer-card.previewing {
+      border-color: #f5b938 !important;
+      box-shadow: 0 0 0 3px rgba(245, 185, 56, 0.55), 0 6px 14px rgba(80, 48, 12, 0.25);
+      background: #fff9e6;
     }
-    .st-chip.active { background: #fb923c; color: #fff; border-color: #7c2d12; }
-    .detail-bar {
-      background: #fff7e6; border-top: 2px solid var(--border); padding: 8px 10px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; min-height: 64px;
+    .offer-card.rar-uncommon { border-color: #4a995d; }
+    .offer-card.rar-rare { border-color: #3b7ec4; }
+    .offer-card.rar-epic { border-color: #8854c4; }
+    .offer-card.rar-legendary { border-color: #d9911e; background: linear-gradient(180deg, #fff8e2 0%, #f7e4b0 100%); }
+    .offer-top { display: flex; align-items: center; gap: 8px; }
+    .offer-icon {
+      width: 50px; height: 50px; border-radius: 10px; object-fit: contain;
+      background: rgba(138, 96, 54, 0.1); padding: 3px; flex-shrink: 0;
     }
-    .detail-text { flex: 1; min-width: 0; }
-    .detail-name { font-size: 14px; font-weight: 900; color: #5c2d0c; }
-    .detail-desc { font-size: 12px; color: #573b26; line-height: 1.3; margin-top: 2px; }
-    .detail-actions { display: flex; gap: 6px; flex-shrink: 0; }
-    .battle-hud {
-      display: none; padding: 6px 10px; background: rgba(44, 28, 17, 0.94); color: #fef3c7;
-      border-bottom: 2px solid var(--border); gap: 8px; flex-direction: column;
+    .offer-meta { flex: 1; min-width: 0; }
+    .offer-name { font-weight: 800; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .offer-sub { font-size: 11px; color: var(--ink-mid); }
+    .offer-foot { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: auto; }
+    .offer-buy-pill {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 3px 9px; border-radius: 9px; font-weight: 800; font-size: 13px;
+      background: linear-gradient(180deg, #fae2a3 0%, #d99b38 100%);
+      border: 1px solid #8a5612; color: #361b05;
     }
-    .battle-hud.active { display: flex; }
-    .fighters-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
-    .f-box { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 6px 8px; }
-    .bar-track { height: 12px; background: #1c110a; border-radius: 6px; overflow: hidden; margin-top: 3px; position: relative; }
-    .bar-fill { height: 100%; transition: width 0.08s linear; }
-    .bar-hp { background: linear-gradient(90deg, #ef4444, #f97316); }
-    .bar-st { background: linear-gradient(90deg, #38bdf8, #818cf8); height: 6px; }
-    .status-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; min-height: 18px; }
-    .st-badge { font-size: 11px; padding: 1px 5px; border-radius: 5px; font-weight: 800; background: #451a03; color: #fde68a; }
+    .offer-card.previewing .offer-buy-pill {
+      background: linear-gradient(180deg, #6fd67e 0%, #3d9e4d 100%);
+      border-color: #1f632b; color: #fff;
+    }
+    .offer-buy-pill del { font-size: 11px; opacity: 0.7; margin-right: 3px; font-weight: 500; }
+    .offer-lock {
+      border: none; background: rgba(92, 61, 40, 0.12); border-radius: 8px;
+      padding: 4px 7px; font-size: 12px; cursor: pointer;
+    }
+    .offer-lock.locked { background: #e8b848; color: #2b1606; }
+    .craft-tag {
+      position: absolute; top: -6px; right: 6px; font-size: 10px; font-weight: 800;
+      padding: 2px 6px; border-radius: 99px; background: #2d74bf; color: #fff;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+
+
+    /* Storage + Mimic Sell Chest Row */
+    .shop-bottom-tools { display: flex; gap: 8px; align-items: stretch; height: 82px; flex-shrink: 0; }
+    #storageTray {
+      flex: 1; display: flex; align-items: center; gap: 6px; padding: 6px 8px;
+      background: rgba(74, 48, 28, 0.12); border: 2px dashed #a88356; border-radius: 12px;
+      overflow-x: auto; min-width: 0;
+    }
+    .storage-chip {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 58px; height: 64px; padding: 3px; border-radius: 10px;
+      background: var(--bg-card); border: 2px solid #b58c58; cursor: grab; flex-shrink: 0;
+      touch-action: none;
+    }
+    .storage-chip.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(212, 150, 42, 0.45); }
+    .storage-chip img { width: 38px; height: 38px; object-fit: contain; pointer-events: none; }
+    .storage-chip span { font-size: 10px; font-weight: 700; max-width: 54px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+    #mimicChest {
+      width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; border-radius: 12px; cursor: pointer; flex-shrink: 0;
+      background: linear-gradient(180deg, #f3d7b0 0%, #d4a672 100%);
+      border: 2px solid #8a5624; color: #4a250e; font-weight: 800; font-size: 12px;
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    #mimicChest.drag-over {
+      transform: scale(1.06); border-color: #d9412e;
+      box-shadow: 0 0 18px rgba(217, 65, 46, 0.55);
+      background: linear-gradient(180deg, #ffd4c4 0%, #e8846b 100%);
+    }
+    #mimicChest img { width: 42px; height: 42px; object-fit: contain; }
+
+
+    /* Right 64% (Shop) / 100% (Battle) Stage Container */
+    #stageArea {
+      flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+      background: linear-gradient(180deg, #f5ead4 0%, #e3cda7 100%);
+      border: 3px solid var(--border-warm); border-radius: 18px;
+      box-shadow: var(--shadow-soft); position: relative; overflow: hidden;
+    }
+
+
+    /* Battle Top Dual HUD */
+    #battleHud {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 14px; background: linear-gradient(180deg, rgba(61, 39, 25, 0.94) 0%, rgba(45, 28, 17, 0.92) 100%);
+      border-bottom: 2px solid #9e7346; color: #fff6e5; flex-shrink: 0;
+    }
+    #app.phase-battle #battleHud { display: flex; }
+    .fighter-hud { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .fighter-hud.enemy { flex-direction: row-reverse; text-align: right; }
+    .fighter-portrait-wrap { position: relative; width: 76px; height: 76px; flex-shrink: 0; }
+    .fighter-portrait {
+      width: 76px; height: 76px; border-radius: 14px; object-fit: cover;
+      border: 3px solid var(--gold-bright); background: #26160d;
+      transition: filter 0.1s ease, transform 0.1s ease;
+    }
+    .fighter-portrait.flash { filter: brightness(2.4) saturate(0.4); transform: scale(0.94); }
+    .fighter-sub-icon {
+      position: absolute; bottom: -4px; right: -4px; width: 28px; height: 28px;
+      border-radius: 50%; border: 2px solid #fff3d6; background: #3b2416; object-fit: cover;
+    }
+    .fighter-bars { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .fighter-name-line { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+    .fighter-hud.enemy .fighter-name-line { flex-direction: row-reverse; }
+    .fighter-name { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fighter-hp-text { font-weight: 800; font-size: 14px; color: #ffe5a8; white-space: nowrap; }
+    .hp-bar-track {
+      position: relative; height: 18px; border-radius: 99px; overflow: hidden;
+      background: #24150d; border: 2px solid #7d5936;
+    }
+    .hp-bar-ghost { position: absolute; top: 0; left: 0; bottom: 0; background: #ffffff; opacity: 0.85; }
+    .hp-bar-fill { position: absolute; top: 0; left: 0; bottom: 0; background: linear-gradient(90deg, #43a359 0%, #6dd17c 100%); }
+    .fighter-hud.enemy .hp-bar-fill { background: linear-gradient(90deg, #d94f3d 0%, #f27e5a 100%); }
+    .stamina-track {
+      position: relative; height: 8px; border-radius: 99px; overflow: hidden;
+      background: #22160e; border: 1px solid #6b4e31;
+    }
+    .stamina-fill { height: 100%; background: linear-gradient(90deg, #e0a72b 0%, #ffe066 100%); }
+    .status-row { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+    .fighter-hud.enemy .status-row { justify-content: flex-end; }
+    .st-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; border-radius: 99px; font-size: 12px; font-weight: 800;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: transform 0.15s ease;
+    }
+    .st-badge img { width: 16px; height: 16px; object-fit: contain; }
+    .st-badge.pop { animation: badgePop 0.28s ease; }
+    @keyframes badgePop { 0% { transform: scale(1); } 50% { transform: scale(1.26); } 100% { transform: scale(1); } }
+    .battle-center-clock {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 98px; flex-shrink: 0; padding: 4px 10px; border-radius: 12px;
+      background: rgba(25, 14, 8, 0.55); border: 1px solid rgba(245, 200, 76, 0.45);
+    }
+    .clock-time { font-size: 18px; font-weight: 900; color: #ffe7a3; }
+    .clock-fatigue { font-size: 11px; color: #ffb5a8; font-weight: 700; display: flex; align-items: center; gap: 3px; }
+    .clock-fatigue img { width: 16px; height: 16px; object-fit: contain; }
+
+
+    /* Canvas Wrapper & Fatigue Vignette */
+    #canvasWrap { flex: 1; position: relative; min-height: 0; width: 100%; overflow: hidden; }
+    #boardCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #fatigueVignette {
+      position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      box-shadow: inset 0 0 70px rgba(210, 40, 28, 0.72);
+      transition: opacity 0.4s ease;
+    }
+    #fatigueVignette.active { opacity: 1; animation: vigPulse 1s infinite ease-in-out; }
+    @keyframes vigPulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+
+    /* Battle Item Inspector Card */
+    #battleInspector {
+      position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: none; align-items: center; gap: 10px; padding: 10px 14px;
+      background: linear-gradient(180deg, #fcf3e1 0%, #ead3ad 100%);
+      border: 3px solid #8c5c2e; border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(32, 16, 6, 0.45); z-index: 25; max-width: 520px;
+    }
+    #battleInspector.show { display: flex; }
+    #battleInspector img { width: 48px; height: 48px; object-fit: contain; flex-shrink: 0; }
+
+
+    /* Bottom Action Bar */
+    #bottomBar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      height: 84px; padding: 8px 14px; flex-shrink: 0;
+      background: linear-gradient(180deg, #ead6b3 0%, #d9be92 100%);
+      border-top: 3px solid var(--border-warm);
+      z-index: 15;
+    }
+    #shopBottomLeft { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .sel-preview-icon {
+      width: 56px; height: 56px; border-radius: 12px; object-fit: contain;
+      background: var(--bg-card); border: 2px solid var(--border-warm); padding: 4px; flex-shrink: 0;
+    }
+    #selShapeCanvas {
+      width: 56px; height: 56px; border-radius: 10px; background: rgba(74, 48, 28, 0.12);
+      border: 1px solid #b58e5e; flex-shrink: 0; display: none;
+    }
+    .sel-info { flex: 1; min-width: 0; }
+    .sel-title-row { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+    .sel-desc { font-size: 12px; color: var(--ink-mid); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .sel-extras { display: flex; align-items: center; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+    .socket-pill {
+      display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 99px; background: #fff4dd; border: 1px solid #c2934c; cursor: pointer;
+    }
+    #shopBottomRight { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    #battleBottomBar { display: none; width: 100%; align-items: center; justify-content: space-between; gap: 12px; }
+    #app.phase-battle #shopBottomLeft,
+    #app.phase-battle #shopBottomRight { display: none; }
+    #app.phase-battle #battleBottomBar { display: flex; }
+    .speed-group { display: flex; gap: 6px; }
+    .speed-btn.active {
+      background: linear-gradient(180deg, #f7cf5b 0%, #d48d22 100%);
+      border-color: #8a510c; color: #2b1606;
+    }
+    .telemetry-strip {
+      display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 800;
+      padding: 6px 14px; border-radius: 12px; background: rgba(61, 39, 25, 0.1);
+      border: 1px solid rgba(138, 96, 54, 0.35);
+    }
+
+
+    /* VS Pre-Battle Overlay */
+    #vsOverlay {
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(24, 14, 8, 0.72); backdrop-filter: blur(4px); z-index: 60;
+    }
+    #vsOverlay.show { display: flex; }
+    .vs-card {
+      display: flex; align-items: center; gap: 28px; padding: 24px 36px;
+      background: linear-gradient(135deg, #fbf0d9 0%, #e5cb9f 100%);
+      border: 4px solid var(--gold); border-radius: 26px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      animation: vsPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes vsPop { from { transform: scale(0.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .vs-side { display: flex; flex-direction: column; align-items: center; width: 210px; text-align: center; }
+    .vs-avatar {
+      width: 112px; height: 112px; border-radius: 20px; object-fit: cover;
+      border: 4px solid var(--gold); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+    .vs-name { font-size: 20px; font-weight: 900; margin-top: 8px; color: var(--ink-dark); }
+    .vs-title { font-size: 13px; font-weight: 700; color: #8c5618; }
+    .vs-quote { font-size: 12px; color: var(--ink-mid); margin-top: 4px; font-style: italic; }
+    .vs-emblem-img { width: 96px; height: 96px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(212, 150, 42, 0.6)); }
+
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(20, 12, 8, 0.72); display: none;
-      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+      position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+      background: rgba(24, 14, 8, 0.7); backdrop-filter: blur(3px); z-index: 50; padding: 16px;
     }
-    .modal-backdrop.open { display: flex; }
-    .modal-card {
-      width: 100%; max-width: 460px; max-height: 86dvh; overflow-y: auto;
-      touch-action: pan-y; -webkit-overflow-scrolling: touch;
-      background: var(--paper); border: 3px solid var(--border);
-      border-radius: 18px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    .modal-backdrop.show { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto;
+      background: linear-gradient(180deg, var(--bg-parchment) 0%, var(--bg-parchment-2) 100%);
+      border: 4px solid var(--border-warm); border-radius: 22px; padding: 20px 24px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.5);
     }
-    .modal-card h3 { margin: 0 0 8px; color: #5c2d0c; font-size: 19px; }
-    .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-    .sub-card {
-      background: #fff8ea; border: 2px solid #b45309; border-radius: 12px; padding: 10px; cursor: pointer;
+    .modal-header {
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 2px solid rgba(138, 96, 54, 0.3); padding-bottom: 10px; margin-bottom: 14px;
     }
-    .toast {
-      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); background: #5c2d0c; color: #fef3c7;
-      border: 2px solid var(--gold); border-radius: 12px; padding: 8px 14px; font-size: 13px; font-weight: 800;
-      z-index: 70; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    .modal-title { font-size: 22px; font-weight: 900; margin: 0; }
+    .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .choice-card {
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px;
+      padding: 14px; border-radius: 16px; background: var(--bg-card);
+      border: 2px solid #c29c68; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
     }
+    .choice-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+    .choice-card:active { transform: scale(0.96); }
+    .choice-card img { width: 88px; height: 88px; border-radius: 14px; object-fit: cover; border: 2px solid var(--gold); }
+    .choice-card h3 { margin: 0; font-size: 17px; font-weight: 900; }
+    .choice-card p { margin: 0; font-size: 13px; color: var(--ink-mid); line-height: 1.4; }
+
+
+    .recipe-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 10px; }
+    .recipe-row {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+      border-radius: 12px; background: var(--bg-card); border: 2px solid #cbb088;
+    }
+    .recipe-row.ready { border-color: var(--gold); background: #fff9e3; box-shadow: 0 0 10px rgba(212, 150, 42, 0.3); }
+    .recipe-row.partial { border-color: #3b7ec4; }
+    .recipe-part { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; }
+    .recipe-part.owned { color: var(--green); }
+    .recipe-part img { width: 32px; height: 32px; object-fit: contain; }
+
+
+    .fusion-showcase {
+      display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; margin-bottom: 14px;
+      border-radius: 14px; background: linear-gradient(135deg, #fff5d1 0%, #f5d887 100%);
+      border: 2px solid var(--gold); align-items: center;
+    }
+    .fusion-badge-item {
+      display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+      border-radius: 10px; background: rgba(255, 255, 255, 0.75); font-weight: 800; font-size: 14px;
+    }
+    .fusion-badge-item img { width: 42px; height: 42px; object-fit: contain; }
+    .stats-chart { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 16px; }
+    .stat-bar-row { display: flex; align-items: center; gap: 10px; }
+    .stat-bar-label {
+      width: 148px; display: flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .stat-bar-label img { width: 30px; height: 30px; object-fit: contain; }
+    .stat-bar-track {
+      flex: 1; height: 22px; border-radius: 8px; background: rgba(92, 61, 40, 0.14);
+      overflow: hidden; display: flex;
+    }
+    .bar-seg-dmg { background: linear-gradient(90deg, #d95344 0%, #eb7a5c 100%); }
+    .bar-seg-blk { background: linear-gradient(90deg, #3b7ec4 0%, #6ba8e8 100%); }
+    .bar-seg-heal { background: linear-gradient(90deg, #3f8a52 0%, #6ac27d 100%); }
+    .bar-seg-psn { background: linear-gradient(90deg, #7d52b8 0%, #a57be0 100%); }
+    .stat-bar-nums { width: 150px; font-size: 12px; font-weight: 700; text-align: right; color: var(--ink-mid); flex-shrink: 0; }
+
+
+    #toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      padding: 8px 18px; border-radius: 99px; background: #362115; color: #ffefc7;
+      border: 2px solid var(--gold-bright); font-weight: 800; font-size: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease; z-index: 80;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div id="titleScreen" class="screen active">
-      <div class="title-overlay">
-        <h1 class="title-logo">行囊激鬥</h1>
-        <p class="title-sub">奇幻工坊背包策略｜18 勝冠軍戰役・90 件裝備・30 條合成公式</p>
-        <div id="classGrid" class="class-grid"></div>
-        <div id="classDesc" style="font-size:13px;color:#573b26;margin-bottom:12px;min-height:36px;"></div>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
-          <button id="btnStartNew" class="btn green">開始新冒險</button>
-          <button id="btnContinue" class="btn blue" style="display:none;">繼續上次行程</button>
-          <button id="btnTitleSettings" class="btn sec">設定</button>
-        </div>
-        <div id="bestSummary" style="margin-top:10px;font-size:12px;color:#7c4d2b;"></div>
-      </div>
-    </div>
-
-
-    <div id="playScreen" class="screen">
-      <div class="hud-bar">
-        <div class="hud-pills">
-          <span class="pill" id="hudRound">第 1 回合</span>
-          <span class="pill" id="hudWins">🏆 0/18</span>
-          <span class="pill" id="hudLives">❤️ 7</span>
-          <span class="pill" id="hudGold">🪙 12</span>
-          <span class="pill endless" id="hudEndless" style="display:none;">×1.0 強度倍率</span>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button id="btnGridToggle" class="btn sec" style="min-height:36px;padding:4px 8px;font-size:12px;">7×5</button>
-          <button id="btnSettings" class="btn sec" style="min-height:36px;padding:4px 8px;font-size:12px;">⚙️</button>
-        </div>
-      </div>
-
-
-      <div id="battleHud" class="battle-hud">
-        <div class="fighters-row">
-          <div class="f-box">
-            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
-              <span id="pName">冒險者</span><span id="pHpTxt">55/55</span>
-            </div>
-            <div class="bar-track"><div id="pHpBar" class="bar-fill bar-hp" style="width:100%"></div></div>
-            <div class="bar-track" style="height:6px;"><div id="pStBar" class="bar-fill bar-st" style="width:100%"></div></div>
-            <div id="pStatuses" class="status-row"></div>
+  <div id="app" class="phase-shop">
+    <header id="topBar">
+      <div id="topBarLeft"></div>
+      <div id="topHeroCluster">
+        <img id="topHeroImg" class="hero-mini-avatar" alt="英雄頭像" />
+        <div class="hero-title-block">
+          <div class="hero-name-row">
+            <span id="topHeroName">遊俠</span>
+            <span id="topSubPill" class="sub-pill" style="display:none;"></span>
           </div>
-          <div style="text-align:center;">
-            <div id="bTimeTxt" style="font-size:14px;font-weight:900;color:#fde047;">0.0s</div>
-            <button id="btnSpeed" class="btn sec" style="min-height:36px;padding:2px 8px;font-size:12px;margin-top:4px;">1x</button>
+          <div id="topBadgeStrip" class="badge-strip"></div>
+        </div>
+      </div>
+      <div id="topStatsCluster">
+        <div class="stat-pill">第 <span id="statRound">1</span> 場</div>
+        <div class="stat-pill"><img id="hudTrophyImg" class="hud-ic" alt="勝場" /><span id="statWins">0</span> / 18</div>
+        <div class="stat-pill lives">❤️ <span id="statLives">7</span></div>
+        <div class="stat-pill gold"><img id="hudGoldImg" class="hud-ic" alt="金幣" /><span id="statGold">12</span></div>
+        <div id="staminaBalancePill" class="stat-pill stamina-ok" title="每秒耐力消耗與回復對比">
+          <img id="hudStaminaImg" class="hud-ic" alt="耐力" />
+          <span id="staminaBalanceText">0.0 / 1.0</span>
+        </div>
+      </div>
+      <div id="topActions">
+        <button id="btnMute" class="btn btn-dark btn-sm" title="切換音效">🔊</button>
+        <button id="btnNewRun" class="btn btn-dark btn-sm">新局</button>
+      </div>
+    </header>
+
+
+    <main id="mainArea">
+      <section id="shopPanel">
+        <div class="shopkeeper-row">
+          <img id="shopSignImg" class="shop-sign-bg" alt="" />
+          <img id="shopkeeperImg" class="shopkeeper-avatar" alt="工坊店主" />
+          <div class="shopkeeper-info">
+            <div style="font-weight:900;font-size:14px;color:#5c3416;">工坊老闆娘・瑪莎</div>
+            <div id="shopQuote" class="shopkeeper-quote">輕點商品先預覽形狀與合成線，再點綠色按鈕購買！</div>
           </div>
-          <div class="f-box">
-            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
-              <span id="eName">對手</span><span id="eHpTxt">55/55</span>
-            </div>
-            <div class="bar-track"><div id="eHpBar" class="bar-fill bar-hp" style="width:100%"></div></div>
-            <div class="bar-track" style="height:6px;"><div id="eStBar" class="bar-fill bar-st" style="width:100%"></div></div>
-            <div id="eStatuses" class="status-row"></div>
+          <button id="btnReroll" class="reroll-rope-btn" title="拉繩重抽商店">
+            <img id="rerollRopeImg" alt="拉繩" />
+            <span id="rerollLabel">重抽 2</span>
+          </button>
+        </div>
+
+
+        <div class="odds-wrap">
+          <div id="oddsBar" class="odds-bar"></div>
+          <div id="oddsLegend" class="odds-legend"></div>
+        </div>
+
+
+        <div id="shopOffers"></div>
+
+
+        <div class="shop-bottom-tools">
+          <div id="storageTray" title="暫存箱（可直接拖曳到背包格，或輕點兩下自動歸位）"></div>
+          <div id="mimicChest" title="拖曳至此或選中後點擊賣出">
+            <img id="mimicImg" alt="賣出寶箱怪" />
+            <span id="mimicLabel">賣出寶箱</span>
           </div>
         </div>
+      </section>
+
+
+      <section id="stageArea">
+        <div id="battleHud">
+          <div class="fighter-hud player">
+            <div class="fighter-portrait-wrap">
+              <img id="pBattleAvatar" class="fighter-portrait" alt="我方英雄" />
+              <img id="pBattleSub" class="fighter-sub-icon" style="display:none;" alt="轉職徽章" />
+            </div>
+            <div class="fighter-bars">
+              <div class="fighter-name-line">
+                <span id="pBattleName" class="fighter-name">遊俠</span>
+                <span id="pBattleHpText" class="fighter-hp-text">56 / 56</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="pHpGhost" class="hp-bar-ghost" style="width:100%;"></div>
+                <div id="pHpFill" class="hp-bar-fill" style="width:100%;"></div>
+              </div>
+              <div class="stamina-track"><div id="pStamFill" class="stamina-fill" style="width:100%;"></div></div>
+              <div id="pStatusRow" class="status-row"></div>
+            </div>
+          </div>
+
+
+          <div class="battle-center-clock">
+            <div id="battleTimer" class="clock-time">0.0s</div>
+            <div id="battleFatigue" class="clock-fatigue">
+              <img id="fatigueSkullImg" alt="疲勞" />
+              <span id="fatigueText">疲勞 15s</span>
+            </div>
+          </div>
+
+
+          <div class="fighter-hud enemy">
+            <div class="fighter-portrait-wrap">
+              <img id="eBattleAvatar" class="fighter-portrait" alt="對手" />
+              <img id="eBattleSub" class="fighter-sub-icon" style="display:none;" alt="對手徽章" />
+            </div>
+            <div class="fighter-bars">
+              <div class="fighter-name-line">
+                <span id="eBattleName" class="fighter-name">對手</span>
+                <span id="eBattleHpText" class="fighter-hp-text">56 / 56</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="eHpGhost" class="hp-bar-ghost" style="width:100%;"></div>
+                <div id="eHpFill" class="hp-bar-fill" style="width:100%;"></div>
+              </div>
+              <div class="stamina-track"><div id="eStamFill" class="stamina-fill" style="width:100%;"></div></div>
+              <div id="eStatusRow" class="status-row"></div>
+            </div>
+          </div>
+        </div>
+
+
+        <div id="canvasWrap">
+          <canvas id="boardCanvas"></canvas>
+          <div id="fatigueVignette"></div>
+          <div id="battleInspector">
+            <img id="inspImg" alt="" />
+            <div style="flex:1;min-width:0;">
+              <div id="inspTitle" style="font-weight:900;font-size:14px;"></div>
+              <div id="inspDesc" style="font-size:12px;color:#6b4b35;"></div>
+              <div id="inspStats" style="font-size:12px;font-weight:800;color:#8c4e0a;margin-top:2px;"></div>
+            </div>
+            <button id="btnCloseInsp" class="btn btn-sm">✕</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+
+    <footer id="bottomBar">
+      <div id="shopBottomLeft">
+        <img id="selIcon" class="sel-preview-icon" alt="預覽" />
+        <canvas id="selShapeCanvas" width="56" height="56"></canvas>
+        <div class="sel-info">
+          <div class="sel-title-row">
+            <span id="selName">點選或拖曳背包裝備</span>
+            <span id="selMeta" style="font-size:12px;color:#7a5534;"></span>
+          </div>
+          <div id="selDesc" class="sel-desc">拖曳時另一隻手指輕點畫面即可旋轉 90°；撞到單件裝備會自動互換位置。</div>
+          <div id="selExtras" class="sel-extras"></div>
+        </div>
+      </div>
+      <div id="shopBottomRight">
+        <button id="btnBagMode" class="btn btn-sm" title="開啟後可直接拖曳調整背包袋子位置">🎒 移袋</button>
+        <button id="btnStashAll" class="btn btn-sm" title="全部收入暫存箱方便大執位">📦 全收</button>
+        <button id="btnRotate" class="btn btn-sm">↻ 旋轉</button>
+        <button id="btnUndo" class="btn btn-sm" disabled>↩ 復原 (0)</button>
+        <button id="btnRecipes" class="btn btn-sm"><img id="hudRecipeImg" class="btn-ic" alt="" />圖鑑</button>
+        <button id="btnStartBattle" class="btn btn-primary" style="padding:9px 20px;font-size:16px;">⚔️ 開始對決</button>
       </div>
 
 
-      <div class="main-area">
-        <div class="board-pane">
-          <canvas id="gameCanvas"></canvas>
+      <div id="battleBottomBar">
+        <div class="speed-group">
+          <button class="btn btn-sm speed-btn" data-spd="0.5">0.5x</button>
+          <button class="btn btn-sm speed-btn active" data-spd="1">1x</button>
+          <button class="btn btn-sm speed-btn" data-spd="2">2x</button>
+          <button class="btn btn-sm speed-btn" data-spd="4">4x</button>
+          <button id="btnPauseBattle" class="btn btn-sm btn-dark">⏸ 暫停</button>
         </div>
-        <div id="shopPane" class="shop-pane">
-          <div class="shop-header">
-            <div class="shop-title-wrap">
-              <img id="shopkeeperImg" class="shopkeeper-avatar" alt="">
-              <strong style="font-size:14px;color:#5c2d0c;">工坊商店</strong>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button id="btnReroll" class="btn sec" style="min-height:38px;padding:4px 10px;font-size:12px;">重抽 (2🪙)</button>
-              <button id="btnFight" class="btn green" style="min-height:38px;padding:4px 14px;font-size:13px;">開戰！</button>
-            </div>
-          </div>
-          <div id="shopList" class="shop-list"></div>
-          <div style="font-size:12px;font-weight:800;color:#7c4d2b;">暫存區（點選後再點背包放置）</div>
-          <div id="storageRow" class="storage-row"></div>
+        <div id="battleTelemetry" class="telemetry-strip">
+          <span>點選雙方裝備可睇即時數據</span>
+          <span>⚡ DPS <b id="telDps">0.0</b></span>
+          <span>⚔️ 傷害 <b id="telDmg">0</b></span>
+          <span>🛡️ 護甲 <b id="telBlk">0</b></span>
+          <span>💚 治療 <b id="telHeal">0</b></span>
+          <span>☠️ 敵中毒 <b id="telPsn">0</b></span>
         </div>
       </div>
-
-
-      <div class="detail-bar">
-        <div class="detail-text">
-          <div id="detailName" class="detail-name">點選背包或暫存區物品查看星位 ⭐ 與合成</div>
-          <div id="detailDesc" class="detail-desc">操作提示：點選物品 → 按「旋轉 90°」→ 點格放置；亦支援手指拖曳（自動上移 48px 防遮擋）。</div>
-        </div>
-        <div class="detail-actions">
-          <button id="btnRotate" class="btn blue" disabled>旋轉 90°</button>
-          <button id="btnSell" class="btn danger" disabled>售出</button>
-        </div>
-      </div>
-    </div>
-
-
-    <div id="modalBackdrop" class="modal-backdrop">
-      <div id="modalCard" class="modal-card"></div>
-    </div>
-    <div id="toast" class="toast"></div>
+    </footer>
   </div>
 
 
+  <!-- VS Pre-Battle Overlay -->
+  <div id="vsOverlay">
+    <div class="vs-card">
+      <div class="vs-side">
+        <img id="vsPlayerImg" class="vs-avatar" alt="我方" />
+        <div id="vsPlayerName" class="vs-name">遊俠</div>
+        <div id="vsPlayerTitle" class="vs-title">林間獵手</div>
+      </div>
+      <img id="vsEmblemImg" class="vs-emblem-img" alt="VS" />
+      <div class="vs-side">
+        <img id="vsEnemyImg" class="vs-avatar" alt="對手" />
+        <div id="vsEnemyName" class="vs-name">林風見習生</div>
+        <div id="vsEnemyTitle" class="vs-title">青藤弓手</div>
+        <div id="vsEnemyQuote" class="vs-quote"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Class Select Modal -->
+  <div id="classModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">選擇冒險職業 — 行囊激鬥 v2.0</h2>
+      </div>
+      <div id="classGrid" class="choice-grid"></div>
+    </div>
+  </div>
+
+
+  <!-- Skill Badge 3-Pick-1 Modal -->
+  <div id="badgeModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">✨ 獲得專屬流派技能徽章（3 選 1）</h2>
+      </div>
+      <div id="badgeGrid" class="choice-grid"></div>
+    </div>
+  </div>
+
+
+  <!-- Subclass Modal -->
+  <div id="subclassModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">🌟 第 8 回合轉職試煉（選擇專精流派）</h2>
+      </div>
+      <div id="subclassGrid" class="choice-grid"></div>
+    </div>
+  </div>
+
+
+  <!-- Recipe Book Modal -->
+  <div id="recipeModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">📖 冒險工坊合成圖鑑</h2>
+        <button id="btnCloseRecipe" class="btn btn-sm">關閉</button>
+      </div>
+      <div class="recipe-tabs">
+        <button class="btn btn-sm recipe-tab active" data-filter="all">全部配方</button>
+        <button class="btn btn-sm recipe-tab" data-filter="owned">持有材料</button>
+        <button class="btn btn-sm recipe-tab" data-filter="ready">立即可合成</button>
+      </div>
+      <div id="recipeList" class="recipe-list"></div>
+    </div>
+  </div>
+
+
+  <!-- Post-Battle Result Modal -->
+  <div id="resultModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="resTitle" class="modal-title">對決勝利！</h2>
+        <span id="resSubtitle" style="font-weight:800;color:#8c5618;"></span>
+      </div>
+      <div id="fusionShowcase" class="fusion-showcase" style="display:none;"></div>
+      <h3 style="margin:0 0 8px;font-size:15px;">裝備傷害、護甲與治療貢獻排行</h3>
+      <div id="statsChart" class="stats-chart"></div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:12px;">
+        <button id="btnEndless" class="btn" style="display:none;">🔥 挑戰無盡模式</button>
+        <button id="btnNextRound" class="btn btn-primary" style="padding:10px 24px;font-size:15px;">繼續下一回合</button>
+      </div>
+    </div>
+  </div>
+
+
+  <div id="toast"></div>
+
+
   <script>
-  (function () {
-    "use strict";
+    document.addEventListener("DOMContentLoaded", function () {
+      "use strict";
 
 
-    var E = window.BACKPACK_ENGINE;
-    var BRIDGE = window.RL_BRIDGE || null;
-    var ASSETS = null;
-    var DB = null;
-    var SAVE = null;
-    var RUN = null;
-    var SELECTED_CLASS = "ranger";
-    var PHASE = "title";
-    var BATTLE = null;
-    var SPEED_MULT = 1;
-    var ACCUM_MS = 0;
-    var LAST_TS = 0;
-    var SHAKE_TIME = 0;
-    var HIT_FLASH = { player: 0, enemy: 0 };
-    var FLOATERS = [];
-    var PARTICLES = [];
-    var SEL = null;
-    var DRAG = null;
-    var LAYOUT = { ox: 0, oy: 0, cell: 48 };
-    var AUDIO_CTX = null;
-
-
-    var CAT_COLORS = {
-      weapon: ["#fca5a5", "#991b1b"],
-      armor: ["#93c5fd", "#1e40af"],
-      food: ["#bef264", "#3f6212"],
-      potion: ["#f9a8d4", "#9d174d"],
-      gem: ["#67e8f9", "#155e75"],
-      pet: ["#fcd34d", "#92400e"],
-      staff: ["#c4b5fd", "#5b21b6"],
-      relic: ["#fde047", "#854d0e"],
-      bag: ["#d6b286", "#784920"]
-    };
-    var STATUS_LABELS = {
-      block: "🛡️", poison: "☠️", burn: "🔥", cold: "❄️", regen: "💚",
-      heat: "⚡", vamp: "🩸", thorns: "🌵", luck: "🍀", blind: "🕶️", empower: "💪"
-    };
-
-
-    var canvas = document.getElementById("gameCanvas");
-    var ctx = canvas.getContext("2d");
-
-
-    function getAudioCtx() {
-      if (!AUDIO_CTX && (window.AudioContext || window.webkitAudioContext)) {
-        var AC = window.AudioContext || window.webkitAudioContext;
-        AUDIO_CTX = new AC();
-      }
-      return AUDIO_CTX;
-    }
-
-
-    function playTone(freq, dur, type, vol) {
-      if (SAVE && SAVE.settings && SAVE.settings.muted) return;
-      var ac = getAudioCtx();
-      if (!ac || ac.state === "suspended") return;
-      try {
-        var osc = ac.createOscillator();
-        var g = ac.createGain();
-        osc.type = type || "triangle";
-        osc.frequency.setValueAtTime(freq, ac.currentTime);
-        g.gain.setValueAtTime(vol || 0.08, ac.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
-        osc.connect(g);
-        g.connect(ac.destination);
-        osc.start();
-        osc.stop(ac.currentTime + dur);
-      } catch (e) {}
-    }
-
-
-    function showToast(msg) {
-      var el = document.getElementById("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(el._t);
-      el._t = setTimeout(function () { el.style.display = "none"; }, 2200);
-    }
-
-
-    function getDefaultSave() {
-      return {
-        schemaVersion: 1,
-        gameVersion: "1.0.0",
-        summary: {
-          bestScore: 0, bestLabel: "尚未遊玩", wins: 0, totalRuns: 0,
-          metaCurrency: 0, unlockedCount: 0, totalUnlockables: 20,
-          hasActiveRun: false, lastPlayedAt: null
-        },
-        meta: { ghosts: [], unlockedIds: [], maxAscension: 0 },
-        activeRun: null,
-        settings: { muted: false, speed: 1 }
-      };
-    }
-
-
-    function getStateForSave() {
-      if (!SAVE) SAVE = getDefaultSave();
-      SAVE.activeRun = RUN && RUN.lives > 0 ? E.serializeRun(RUN) : null;
-      SAVE.summary.hasActiveRun = Boolean(SAVE.activeRun);
-      SAVE.summary.lastPlayedAt = new Date().toISOString();
-      SAVE.settings.speed = SPEED_MULT;
-      return SAVE;
-    }
-
-
-    function saveNow() {
-      if (BRIDGE && typeof BRIDGE.save === "function") {
-        BRIDGE.save("backpack", getStateForSave());
-      }
-    }
-
-
-    function resizeCanvas() {
-      var rect = canvas.parentElement.getBoundingClientRect();
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
-      canvas.height = Math.max(180, Math.floor(rect.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (RUN) {
-        var cols = RUN.board.cols;
-        var rows = RUN.board.rows;
-        var pad = 16;
-        var cell = Math.floor(Math.min((rect.width - pad * 2) / cols, (rect.height - pad * 2) / rows));
-        cell = Math.max(34, Math.min(64, cell));
-        LAYOUT.cell = cell;
-        LAYOUT.ox = Math.floor((rect.width - cell * cols) / 2);
-        LAYOUT.oy = Math.floor((rect.height - cell * rows) / 2);
-      }
-    }
-
-
-    function renderTitle() {
-      var bgUrl = ASSETS ? ASSETS.getUrl("ui", "title") : null;
-      var ts = document.getElementById("titleScreen");
-      if (bgUrl) {
-        ts.style.backgroundImage = "linear-gradient(rgba(36,22,14,0.45),rgba(36,22,14,0.68)),url(" + bgUrl + ")";
-      }
-      var grid = document.getElementById("classGrid");
-      grid.innerHTML = "";
-      for (var i = 0; i < DB.classes.length; i++) {
-        var c = DB.classes[i];
-        var card = document.createElement("div");
-        card.className = "class-card" + (c.id === SELECTED_CLASS ? " selected" : "");
-        var imgUrl = ASSETS ? ASSETS.getUrl("sprites", "class_" + c.id) : null;
-        card.innerHTML = (imgUrl ? "<img src=\"" + imgUrl + "\" alt=\"\">" : "<div style=\"font-size:24px\">🎒</div>") +
-          "<div class=\"c-name\">" + c.name + "</div><div class=\"c-hp\">HP " + c.baseHp + "</div>";
-        card.onclick = (function (cid) {
-          return function () { SELECTED_CLASS = cid; playTone(520, 0.06, "sine", 0.06); renderTitle(); };
-        })(c.id);
-        grid.appendChild(card);
-      }
-      var cur = DB.classById[SELECTED_CLASS] || DB.classes[0];
-      document.getElementById("classDesc").textContent = cur ? (cur.title + "｜" + (cur.desc || "攜帶專屬背包與起始裝備踏上工坊競技場。")) : "";
-      document.getElementById("btnContinue").style.display = (SAVE && SAVE.activeRun) ? "inline-flex" : "none";
-      document.getElementById("bestSummary").textContent = "最佳紀錄：" + SAVE.summary.bestLabel + "｜累積勝場：" + SAVE.summary.wins + "｜本地幽靈庫：" + (SAVE.meta.ghosts ? SAVE.meta.ghosts.length : 0) + "/60";
-    }
-
-
-    function switchScreen(name) {
-      PHASE = name;
-      document.getElementById("titleScreen").classList.toggle("active", name === "title");
-      document.getElementById("playScreen").classList.toggle("active", name !== "title");
-      document.getElementById("shopPane").style.display = name === "shop" ? "flex" : "none";
-      document.getElementById("battleHud").classList.toggle("active", name === "battle");
-      setTimeout(resizeCanvas, 20);
-    }
-
-
-    function updateHud() {
-      if (!RUN) return;
-      document.getElementById("hudRound").textContent = "第 " + RUN.round + " 回合";
-      document.getElementById("hudWins").textContent = "🏆 " + RUN.wins + (RUN.endless ? " (無盡)" : "/" + RUN.maxWins);
-      document.getElementById("hudLives").textContent = "❤️ " + RUN.lives;
-      document.getElementById("hudGold").textContent = "🪙 " + RUN.gold;
-      document.getElementById("btnGridToggle").textContent = RUN.board.cols + "×" + RUN.board.rows;
-      var endEl = document.getElementById("hudEndless");
-      if (RUN.endless) {
-        endEl.style.display = "inline-block";
-        endEl.textContent = "×" + RUN.endlessScale + " 強度倍率";
-      } else {
-        endEl.style.display = "none";
-      }
-      document.getElementById("btnReroll").textContent = "重抽 (" + RUN.shop.rerollCost + "🪙)";
-    }
-
-
-    function renderShop() {
-      if (!RUN) return;
-      var skImg = document.getElementById("shopkeeperImg");
-      if (skImg && ASSETS) {
-        var skUrl = ASSETS.getUrl("sprites", "shopkeeper");
-        if (skUrl) { skImg.src = skUrl; skImg.style.display = "block"; }
-      }
-      var list = document.getElementById("shopList");
-      list.innerHTML = "";
-      for (var i = 0; i < RUN.shop.offers.length; i++) {
-        var of = RUN.shop.offers[i];
-        var def = of.kind === "bag" ? DB.bagById[of.bagId] : DB.itemById[of.itemId];
-        if (!def) continue;
-        var card = document.createElement("div");
-        card.className = "offer-card" + (of.bought ? " bought" : "") + (of.locked ? " locked" : "");
-        var iconUrl = ASSETS ? ASSETS.getUrl("sprites", def.id) : null;
-        card.innerHTML =
-          "<div class=\"offer-head\">" +
-          (iconUrl ? "<img class=\"offer-icon\" src=\"" + iconUrl + "\" alt=\"\">" : "") +
-          "<div class=\"offer-title\">" + (of.kind === "bag" && !iconUrl ? "🎒 " : "") + def.name + "</div></div>" +
-          "<div class=\"offer-meta\"><span>🪙 " + of.cost + (of.discounted ? " <span class=\"sale-tag\">特價</span>" : "") + "</span>" +
-          "<span data-lock=\"" + of.uid + "\" style=\"padding:2px 4px;\">" + (of.locked ? "🔒" : "🔓") + "</span></div>";
-        card.onclick = (function (offer, itemDef) {
-          return function (ev) {
-            if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-lock")) {
-              offer.locked = !offer.locked;
-              playTone(440, 0.05, "sine", 0.05);
-              renderShop();
-              return;
-            }
-            var res = E.buyOffer(RUN, DB, offer.uid);
-            if (!res.ok) {
-              showToast(res.reason || "無法購買");
-              playTone(180, 0.1, "sawtooth", 0.06);
-              return;
-            }
-            playTone(660, 0.08, "triangle", 0.08);
-            showToast("購入 " + itemDef.name + (res.placed ? "（已自動放入背包）" : "（已放入暫存區）"));
-            updateHud();
-            renderShop();
-            saveNow();
-          };
-        })(of, def);
-        list.appendChild(card);
-      }
-
-
-      var stRow = document.getElementById("storageRow");
-      stRow.innerHTML = "";
-      if (!RUN.board.storage.length) {
-        stRow.innerHTML = "<span style=\"font-size:12px;color:#8c6b4f;\">（暫存區空）</span>";
-      } else {
-        for (var s = 0; s < RUN.board.storage.length; s++) {
-          var st = RUN.board.storage[s];
-          var sDef = st.kind === "bag" ? DB.bagById[st.bagId] : DB.itemById[st.itemId];
-          var chip = document.createElement("button");
-          chip.className = "st-chip" + (SEL && SEL.source === "storage" && SEL.uid === st.uid ? " active" : "");
-          chip.textContent = (st.kind === "bag" ? "🎒 " : "") + (sDef ? sDef.name : st.itemId);
-          chip.onclick = (function (entry) {
-            return function () {
-              SEL = { source: "storage", uid: entry.uid, kind: entry.kind, id: entry.kind === "bag" ? entry.bagId : entry.itemId, rot: 0 };
-              playTone(540, 0.05, "sine", 0.06);
-              renderShop();
-              updateDetailBar();
-            };
-          })(st);
-          stRow.appendChild(chip);
-        }
-      }
-      updateDetailBar();
-    }
-
-
-    function describeRecipesFor(itemId) {
-      var found = [];
-      for (var i = 0; i < DB.recipes.length; i++) {
-        var rc = DB.recipes[i];
-        if (rc.inputs && (rc.inputs[0] === itemId || rc.inputs[1] === itemId)) {
-          var other = rc.inputs[0] === itemId ? rc.inputs[1] : rc.inputs[0];
-          var oDef = DB.itemById[other];
-          var outDef = DB.itemById[rc.output];
-          found.push("+" + (oDef ? oDef.name : other) + "→" + (outDef ? outDef.name : rc.output));
-        }
-      }
-      return found.length ? ("｜合成：" + found.join(" / ")) : "";
-    }
-
-
-    function updateDetailBar() {
-      var nameEl = document.getElementById("detailName");
-      var descEl = document.getElementById("detailDesc");
-      var rotBtn = document.getElementById("btnRotate");
-      var sellBtn = document.getElementById("btnSell");
-      if (!SEL || PHASE !== "shop") {
-        nameEl.textContent = "點選背包或暫存區物品查看星位 ⭐ 與合成";
-        descEl.textContent = "操作提示：點選物品 → 按「旋轉 90°」→ 點格放置；亦支援手指拖曳（自動上移 48px 防遮擋）。";
-        rotBtn.disabled = true;
-        sellBtn.disabled = true;
+      var ENG = window.BACKPACK_ENGINE;
+      var BRIDGE = window.RL_BRIDGE;
+      var ASSETS_API = window.RL_ASSETS;
+      var JUICE = window.RL_JUICE;
+      if (!ENG) {
         return;
       }
-      var def = SEL.kind === "bag" ? DB.bagById[SEL.id] : DB.itemById[SEL.id];
-      if (!def) return;
-      nameEl.textContent = def.name + (SEL.kind === "bag" ? "（背包袋）" : "（CD " + (def.cooldown || 0) + "s・耐力 " + (def.staminaCost || 0) + "）");
-      var starCnt = def.stars ? def.stars.length : 0;
-      descEl.textContent = (def.desc || "星位數：" + starCnt + "⭐") + (SEL.kind === "item" ? describeRecipesFor(def.id) : "");
-      rotBtn.disabled = false;
-      sellBtn.disabled = SEL.kind === "bag" && SEL.source === "board";
-    }
 
 
-    function openModal(html) {
-      document.getElementById("modalCard").innerHTML = html;
-      document.getElementById("modalBackdrop").classList.add("open");
-    }
-
-
-    function closeModal() {
-      document.getElementById("modalBackdrop").classList.remove("open");
-    }
-
-
-    function showSubclassModal() {
-      var cls = DB.classById[RUN.classId];
-      var subs = (cls && cls.subclasses) || [];
-      var cards = "";
-      for (var i = 0; i < subs.length; i++) {
-        var sub = DB.subclassById[subs[i]];
-        if (!sub) continue;
-        cards += "<div class=\"sub-card\" data-sub=\"" + sub.id + "\"><strong>" + sub.name + "</strong><div style=\"font-size:12px;margin-top:4px;color:#573b26;\">" + (sub.desc || "") + "</div></div>";
+      var REQUIRED_PARTS = ["classes", "items_a", "items_b", "items_c", "items_d", "meta", "v2_ext"];
+      var drained = (BRIDGE && typeof BRIDGE.drainParts === "function")
+        ? BRIDGE.drainParts("backpack", 1, REQUIRED_PARTS)
+        : { accepted: null, isComplete: false };
+      if (BRIDGE && !drained.isComplete && typeof BRIDGE.showPackWarningBadge === "function") {
+        BRIDGE.showPackWarningBadge(drained);
       }
-      openModal("<h3>第 8 回合：子職業專精轉職</h3><div style=\"font-size:13px;\">選擇你的後半局流派專精（附贈專屬遺物）：</div><div class=\"sub-grid\">" + cards + "</div>");
-      var nodes = document.querySelectorAll(".sub-card");
-      for (var j = 0; j < nodes.length; j++) {
-        nodes[j].onclick = function () {
-          var sid = this.getAttribute("data-sub");
-          E.chooseSubclass(RUN, DB, sid);
-          playTone(740, 0.14, "triangle", 0.09);
-          closeModal();
-          showToast("轉職成功！專屬遺物已入袋");
-          renderShop();
-          saveNow();
+      var rawParts = drained.isComplete ? drained.accepted : null;
+      var db = ENG.mergeDataParts(rawParts);
+      var assets = ASSETS_API && typeof ASSETS_API.create === "function" ? ASSETS_API.create("backpack") : null;
+
+
+      var hitstop = JUICE ? JUICE.createHitstop() : { trigger: function () {}, step: function (dt) { return dt; } };
+      var shake = JUICE ? JUICE.createShake() : { add: function () {}, step: function () { return { x: 0, y: 0 }; } };
+      var pGhostHp = JUICE ? JUICE.createGhostBar(1) : { setTarget: function () {}, step: function () { return { value: 1, ghost: 1 }; } };
+      var eGhostHp = JUICE ? JUICE.createGhostBar(1) : { setTarget: function () {}, step: function () { return { value: 1, ghost: 1 }; } };
+      var sfx = JUICE ? JUICE.createAudio() : {
+        unlock: function () {}, setMuted: function () {}, playClick: function () {},
+        playConfirm: function () {}, playError: function () {}, playCoin: function () {},
+        playScale: function () {}, playHit: function () {}, playForge: function () {}, playFanfare: function () {}
+      };
+      var vfx = JUICE ? JUICE.createVfxPool(200) : {
+        spawnProjectile: function () {}, spawnSpriteFx: function () {},
+        spawnBurst: function () {}, spawnFloater: function () {},
+        step: function () {}, draw: function () {}
+      };
+
+
+      var state = {
+        phase: "shop",
+        run: null,
+        ghostPool: [],
+        meta: { bestWins: 0, runsPlayed: 0 },
+        selectedUid: null,
+        selectedFromStorage: false,
+        previewOfferUid: null,
+        bagMode: false,
+        drag: null,
+        activePointers: Object.create(null),
+        battle: null,
+        battleSpeed: 1,
+        battlePaused: false,
+        battleAccum: 0,
+        fusionAnimating: false,
+        inspectedBattleItem: null,
+        starBeams: [],
+        prevStatus: { player: {}, enemy: {} },
+        lastBattleResult: null,
+        lastPostRound: null,
+        springs: Object.create(null),
+        muted: false,
+        buyCombo: 0,
+        triggerCombo: 0,
+        recipeFilter: "all",
+        pFlashTimer: 0,
+        eFlashTimer: 0,
+        boardLayout: { ox: 20, oy: 20, cell: 64, cols: 8, rows: 6 },
+        battleLayout: { pOx: 20, eOx: 400, oy: 20, cell: 48, pCols: 8, pRows: 6, eCols: 7, eRows: 5, w: 800, h: 400 }
+      };
+
+
+      var appEl = document.getElementById("app");
+      var canvas = document.getElementById("boardCanvas");
+      var ctx = canvas.getContext("2d");
+      var canvasWrap = document.getElementById("canvasWrap");
+      var toastTimer = null;
+
+
+      var RARITY_COLORS = {
+        common: "#9c8568",
+        uncommon: "#499e5b",
+        rare: "#3b82c9",
+        epic: "#8c57c9",
+        legendary: "#e09b24"
+      };
+      var RARITY_LABELS = {
+        common: "普通", uncommon: "罕見", rare: "稀有", epic: "史詩", legendary: "傳說"
+      };
+      var STATUS_LABELS = {
+        block: ["🛡️", "護甲", "#5ca8f0", "st_block"],
+        poison: ["☠️", "中毒", "#57c76d", "st_poison"],
+        burn: ["🔥", "灼燒", "#f07246", "st_burn"],
+        cold: ["❄️", "寒冷", "#6ec2f7", "st_frost"],
+        regen: ["💚", "再生", "#5cd685", "st_regen"],
+        luck: ["🍀", "幸運", "#a7e35b", "st_luck"],
+        vamp: ["🩸", "吸血", "#e35b7b", "st_vamp"],
+        thorns: ["🌵", "荊棘", "#d49b4a", "st_thorns"],
+        empower: ["⚡", "強化", "#f5c84c", null],
+        heat: ["✨", "加速", "#ffae42", null],
+        blind: ["🌫️", "致盲", "#b0a6bd", null]
+      };
+
+
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 2100);
+      }
+
+
+      function getItemSpriteKey(itemId) {
+        if (db.spriteOverrides && db.spriteOverrides[itemId]) return db.spriteOverrides[itemId];
+        if (assets && typeof assets.has === "function" && assets.has("sprites", itemId)) return itemId;
+        var def = db.itemById[itemId];
+        if (!def) return "ic_sword";
+        var cat = def.category || "relic";
+        if (cat === "weapon") {
+          var nm = def.name || "";
+          if (nm.indexOf("弓") >= 0 || nm.indexOf("箭") >= 0 || nm.indexOf("弩") >= 0) return "ic_bow";
+          if (nm.indexOf("斧") >= 0) return "ic_axe";
+          if (nm.indexOf("匕") >= 0 || nm.indexOf("短刃") >= 0) return "ic_dagger";
+          return "ic_sword";
+        }
+        if (cat === "armor") return "ic_shield";
+        if (cat === "potion") return "ic_potion";
+        if (cat === "food") return "ic_food";
+        if (cat === "gem") return "ic_gem";
+        if (cat === "staff") return "ic_staff";
+        if (cat === "pet") return "ic_pet";
+        return "ic_relic";
+      }
+
+
+      function getBagTileKey(bagId) {
+        if (db.bagTileMap && db.bagTileMap[bagId]) return db.bagTileMap[bagId];
+        return "bag_cell_leather";
+      }
+
+
+      function getBagSpriteKey(bagId) {
+        return bagId && bagId.indexOf("bag_") === 0 ? bagId : "bag_leather";
+      }
+
+
+      function assetUrl(group, key, fallback) {
+        if (!assets || typeof assets.getUrl !== "function") return "";
+        return assets.getUrl(group, key) || (fallback ? assets.getUrl(group, fallback) : "") || "";
+      }
+
+
+      function setImgSrc(el, group, key, fallback) {
+        if (!el) return;
+        var url = assetUrl(group, key, fallback);
+        if (url) el.src = url;
+      }
+
+
+      function getSaveState() {
+        return {
+          version: 2,
+          run: state.run ? ENG.serializeRun(state.run) : null,
+          ghostPool: state.ghostPool,
+          meta: state.meta
         };
       }
-    }
 
 
-    function showSettingsModal() {
-      var muted = SAVE.settings.muted;
-      openModal(
-        "<h3>工坊設定</h3>" +
-        "<p style=\"font-size:13px;color:#573b26;\">音效狀態：" + (muted ? "已靜音" : "開啟") + "</p>" +
-        "<p style=\"font-size:12px;color:#9a3412;background:#ffedd5;padding:8px;border-radius:8px;\">提示：iPhone 開啟側面靜音掣會令音效靜音。</p>" +
-        "<div style=\"display:flex;gap:8px;margin-top:12px;\">" +
-        "<button id=\"mToggleMute\" class=\"btn sec\">" + (muted ? "開啟音效" : "靜音") + "</button>" +
-        "<button id=\"mClose\" class=\"btn\">關閉</button></div>"
-      );
-      document.getElementById("mToggleMute").onclick = function () {
-        SAVE.settings.muted = !SAVE.settings.muted;
-        saveNow();
-        showSettingsModal();
-      };
-      document.getElementById("mClose").onclick = closeModal;
-    }
-
-
-    function startBattle() {
-      if (!RUN) return;
-      SEL = null;
-      DRAG = null;
-      var rng = E.createRng(RUN.seed + RUN.round * 503);
-      var pSnap = { name: (DB.classById[RUN.classId] ? DB.classById[RUN.classId].name : "冒險者"), classId: RUN.classId, subclassId: RUN.subclassId, maxHp: E.getPlayerMaxHp(RUN, DB), board: RUN.board };
-      var eSnap = E.pickOpponent(RUN, DB, SAVE.meta.ghosts, rng);
-      BATTLE = E.createBattle(pSnap, eSnap, DB, RUN.seed + RUN.round * 19);
-      SAVE.meta.ghosts = E.pushGhostToPool(SAVE.meta.ghosts, E.createGhostSnapshot(RUN, DB));
-      FLOATERS = [];
-      PARTICLES = [];
-      ACCUM_MS = 0;
-      switchScreen("battle");
-      document.getElementById("pName").textContent = BATTLE.player.name;
-      document.getElementById("eName").textContent = BATTLE.enemy.name;
-      playTone(330, 0.12, "square", 0.06);
-      updateBattleHud();
-    }
-
-
-    function renderStatusBadges(elId, buffs) {
-      var el = document.getElementById(elId);
-      var html = "";
-      for (var k in STATUS_LABELS) {
-        if (buffs[k] > 0) html += "<span class=\"st-badge\">" + STATUS_LABELS[k] + buffs[k] + "</span>";
-      }
-      el.innerHTML = html;
-    }
-
-
-    function updateBattleHud() {
-      if (!BATTLE) return;
-      var p = BATTLE.player;
-      var e = BATTLE.enemy;
-      document.getElementById("pHpTxt").textContent = p.hp + "/" + p.maxHp;
-      document.getElementById("eHpTxt").textContent = e.hp + "/" + e.maxHp;
-      document.getElementById("pHpBar").style.width = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) + "%";
-      document.getElementById("eHpBar").style.width = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100)) + "%";
-      document.getElementById("pStBar").style.width = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)) + "%";
-      document.getElementById("eStBar").style.width = Math.max(0, Math.min(100, (e.stamina / e.maxStamina) * 100)) + "%";
-      document.getElementById("bTimeTxt").textContent = BATTLE.time.toFixed(1) + "s" + (BATTLE.time >= 15 ? " 🔥疲勞" : "");
-      renderStatusBadges("pStatuses", p.buffs);
-      renderStatusBadges("eStatuses", e.buffs);
-    }
-
-
-    function spawnFloater(text, color, side) {
-      var rect = canvas.getBoundingClientRect();
-      var x = side === "enemy" ? rect.width * 0.72 : rect.width * 0.28;
-      var y = rect.height * 0.35 + (Math.random() * 24 - 12);
-      FLOATERS.push({ text: text, color: color, x: x, y: y, life: 0.9, maxLife: 0.9 });
-      for (var i = 0; i < 6; i++) {
-        PARTICLES.push({ x: x, y: y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.7) * 120, color: color, life: 0.5 });
-      }
-    }
-
-
-    function handleBattleEvents(evs) {
-      for (var i = 0; i < evs.length; i++) {
-        var ev = evs[i];
-        if (ev.type === "crit") {
-          SHAKE_TIME = 0.22;
-          HIT_FLASH[ev.target] = 0.16;
-          spawnFloater("💥 -" + ev.amount, "#facc15", ev.target);
-          playTone(580, 0.09, "sawtooth", 0.08);
-        } else if (ev.type === "hit") {
-          SHAKE_TIME = 0.1;
-          HIT_FLASH[ev.target] = 0.12;
-          spawnFloater("-" + ev.amount, "#f87171", ev.target);
-          playTone(320, 0.05, "triangle", 0.05);
-        } else if (ev.type === "heal" && ev.amount > 0) {
-          spawnFloater("+" + ev.amount, "#4ade80", ev.side);
-        } else if (ev.type === "block" && ev.amount > 0) {
-          spawnFloater("🛡️+" + ev.amount, "#38bdf8", ev.side);
-        } else if (ev.type === "fatigue") {
-          SHAKE_TIME = 0.15;
-          spawnFloater("疲勞 -" + ev.amount, "#fb923c", "player");
-          spawnFloater("疲勞 -" + ev.amount, "#fb923c", "enemy");
+      function saveGame() {
+        if (BRIDGE && typeof BRIDGE.save === "function") {
+          BRIDGE.save("backpack", getSaveState());
         }
       }
-    }
 
 
-    function finishBattle() {
-      var res = {
-        winner: BATTLE.winner,
-        duration: BATTLE.time,
-        playerHp: BATTLE.player.hp,
-        enemyHp: BATTLE.enemy.hp,
-        goldEarned: BATTLE.goldEarned.player,
-        playerDamage: BATTLE.stats.player.damage,
-        maxHit: BATTLE.stats.player.maxHit
-      };
-      var post = E.resolveRoundAfterBattle(RUN, DB, res);
-      if (RUN.wins > SAVE.summary.bestScore) {
-        SAVE.summary.bestScore = RUN.wins;
-        SAVE.summary.bestLabel = RUN.wins + " 勝（" + (DB.classById[RUN.classId] ? DB.classById[RUN.classId].name : "") + "）";
-      }
-      if (post.won) SAVE.summary.wins += 1;
-      saveNow();
-
-
-      var fuseHtml = "";
-      if (post.fused.length > 0) {
-        var names = post.fused.map(function (f) { return f.outputName; }).join("、");
-        fuseHtml = "<p style=\"color:#0369a1;font-weight:800;\">✨ 戰後合成成功：" + names + "！</p>";
+      function loadGame() {
+        if (BRIDGE && typeof BRIDGE.load === "function") {
+          var saved = BRIDGE.load("backpack");
+          if (saved) {
+            if (Array.isArray(saved.ghostPool)) state.ghostPool = saved.ghostPool;
+            if (saved.meta) state.meta = saved.meta;
+            if (saved.run) {
+              var restored = ENG.deserializeRun(saved.run);
+              if (restored && restored.lives > 0) {
+                state.run = restored;
+                return true;
+              }
+            }
+          }
+        }
+        return false;
       }
 
 
-      if (post.completedCampaign) {
-        openModal(
-          "<h3>🏆 18 勝冠軍通關！</h3>" + fuseHtml +
-          "<p style=\"font-size:13px;\">你成功稱霸工坊競技場！是否進入「無盡生存模式」挑戰更高強度倍率？</p>" +
-          "<div style=\"display:flex;gap:8px;margin-top:12px;\">" +
-          "<button id=\"mEndless\" class=\"btn green\">進入無盡模式</button>" +
-          "<button id=\"mHome\" class=\"btn sec\">返回標題</button></div>"
-        );
-        document.getElementById("mEndless").onclick = function () {
-          E.enterEndlessMode(RUN, DB);
-          closeModal();
-          switchScreen("shop");
-          updateHud();
-          renderShop();
-          saveNow();
-        };
-        document.getElementById("mHome").onclick = function () {
-          RUN = null;
-          saveNow();
-          closeModal();
-          switchScreen("title");
-          renderTitle();
-        };
-      } else if (post.gameOver) {
-        openModal(
-          "<h3>行程結束</h3>" +
-          "<p style=\"font-size:13px;\">本次戰績：<strong>" + RUN.wins + " 勝</strong>（第 " + RUN.round + " 回合）｜累計合成：" + RUN.stats.totalFusions + " 次</p>" +
-          "<button id=\"mBackTitle\" class=\"btn\">返回標題</button>"
-        );
-        document.getElementById("mBackTitle").onclick = function () {
-          RUN = null;
-          saveNow();
-          closeModal();
-          switchScreen("title");
-          renderTitle();
-        };
-      } else {
-        openModal(
-          "<h3>" + (post.won ? "🎉 本回合勝利！" : "💥 本回合落敗（生命 -1）") + "</h3>" + fuseHtml +
-          "<p style=\"font-size:13px;\">戰鬥耗時 " + res.duration.toFixed(1) + "s｜造成傷害 " + res.playerDamage + "｜準備進入第 " + RUN.round + " 回合商店。</p>" +
-          "<button id=\"mNextShop\" class=\"btn green\">進入商店</button>"
-        );
-        document.getElementById("mNextShop").onclick = function () {
-          closeModal();
-          switchScreen("shop");
-          updateHud();
-          renderShop();
-          if (post.subclassPending) showSubclassModal();
+      function preferredGridSize() {
+        return window.innerWidth >= 960 ? { cols: 8, rows: 6 } : { cols: 7, rows: 5 };
+      }
+
+
+      function getSpring(uid) {
+        if (!state.springs[uid]) {
+          state.springs[uid] = JUICE ? JUICE.createSpring(1, 280, 20) : { impulse: function () {}, step: function () { return 1; } };
+        }
+        return state.springs[uid];
+      }
+
+
+      function getOwnedItemIds() {
+        var map = Object.create(null);
+        if (!state.run) return map;
+        var i;
+        for (i = 0; i < state.run.board.items.length; i++) map[state.run.board.items[i].itemId] = true;
+        for (i = 0; i < state.run.board.storage.length; i++) {
+          if (state.run.board.storage[i].kind === "item") map[state.run.board.storage[i].itemId] = true;
+        }
+        return map;
+      }
+
+
+      function hasReadinessNotice() {
+        if (!state.run) return false;
+        if (state.run.board.storage.length > 0) return true;
+        return false;
+      }
+
+
+      function renderTopBar() {
+        if (!state.run) return;
+        var r = state.run;
+        var cls = db.classById[r.classId] || db.classes[0];
+        setImgSrc(document.getElementById("topHeroImg"), "sprites", "hero_" + r.classId, "hero_ranger");
+        document.getElementById("topHeroName").textContent = cls ? cls.name : "冒險者";
+        var subPill = document.getElementById("topSubPill");
+        if (r.subclassId && db.subclassById[r.subclassId]) {
+          subPill.style.display = "inline-block";
+          subPill.textContent = db.subclassById[r.subclassId].name;
+        } else {
+          subPill.style.display = "none";
+        }
+        var strip = document.getElementById("topBadgeStrip");
+        strip.innerHTML = "";
+        var badges = Array.isArray(r.skillBadges) ? r.skillBadges : [];
+        for (var i = 0; i < badges.length; i++) {
+          var b = db.skillBadgeById[badges[i]];
+          if (!b) continue;
+          var sp = document.createElement("span");
+          sp.className = "mini-skill-chip";
+          var bUrl = assetUrl("sprites", b.iconKey);
+          if (bUrl) { var bi = document.createElement("img"); bi.src = bUrl; sp.appendChild(bi); sp.appendChild(document.createTextNode(b.name)); } else { sp.textContent = "✦ " + b.name; }
+          sp.title = b.desc;
+          strip.appendChild(sp);
+        }
+        document.getElementById("statRound").textContent = String(r.round);
+        document.getElementById("statWins").textContent = String(r.wins);
+        document.getElementById("statLives").textContent = String(r.lives);
+        document.getElementById("statGold").textContent = String(r.gold);
+
+
+        var stStats = ENG.getStaminaStats(r, db);
+        var stPill = document.getElementById("staminaBalancePill");
+        stPill.className = "stat-pill " + (stStats.drainPerSec <= stStats.regenPerSec + 0.1 ? "stamina-ok" : "stamina-low");
+        document.getElementById("staminaBalanceText").textContent = "耗" + stStats.drainPerSec.toFixed(1) + " / 回" + stStats.regenPerSec.toFixed(1);
+
+
+        var startBtn = document.getElementById("btnStartBattle");
+        var oldDot = startBtn.querySelector(".ready-dot");
+        if (oldDot) oldDot.remove();
+        if (hasReadinessNotice()) {
+          var dot = document.createElement("span");
+          dot.className = "ready-dot";
+          startBtn.appendChild(dot);
+          startBtn.title = "暫存箱尚有物品未擺放";
+        } else {
+          startBtn.title = "開始本回合對決";
+        }
+      }
+
+
+      function renderOddsBar() {
+        if (!state.run) return;
+        var odds = ENG.getRarityOddsForRound(state.run.round, db);
+        var keys = ["common", "uncommon", "rare", "epic", "legendary"];
+        var bar = document.getElementById("oddsBar");
+        var leg = document.getElementById("oddsLegend");
+        bar.innerHTML = "";
+        leg.innerHTML = "";
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var val = odds[k] || 0;
+          if (val > 0) {
+            var seg = document.createElement("div");
+            seg.className = "odds-seg";
+            seg.style.width = val + "%";
+            seg.style.background = RARITY_COLORS[k];
+            bar.appendChild(seg);
+          }
+          var lb = document.createElement("span");
+          lb.style.color = RARITY_COLORS[k];
+          lb.textContent = RARITY_LABELS[k] + " " + val + "%";
+          leg.appendChild(lb);
+        }
+      }
+
+
+      function executeBuyOffer(of) {
+        if (!state.run || of.bought) return;
+        ENG.pushUndoSnapshot(state.run);
+        var res = ENG.buyOffer(state.run, db, of.uid);
+        if (!res.ok) {
+          ENG.undoLastAction(state.run);
+          sfx.playError();
+          showToast(res.reason || "金幣不足");
+          return;
+        }
+        state.buyCombo += 1;
+        state.previewOfferUid = null;
+        sfx.playCoin(state.buyCombo);
+        if (res.uid) {
+          state.selectedUid = res.uid;
+          state.selectedFromStorage = !res.placed;
+          getSpring(res.uid).impulse(4.2);
+        }
+        if (!res.placed) showToast("背包空間已滿，已放入暫存箱");
+        refreshShopUi();
+        saveGame();
+      }
+
+
+      function renderShopPanel() {
+        if (!state.run) return;
+        renderOddsBar();
+        var r = state.run;
+        var bMods = ENG.getSkillBadgeMods(r.skillBadges, db);
+        var isFree = bMods.freeFirstReroll > 0 && !r.shop.freeRerollUsed;
+        document.getElementById("rerollLabel").textContent = isFree ? "免費重抽!" : ("重抽 " + r.shop.rerollCost);
+
+
+        var offersEl = document.getElementById("shopOffers");
+        offersEl.innerHTML = "";
+        for (var i = 0; i < r.shop.offers.length; i++) {
+          (function (of) {
+            var card = document.createElement("div");
+            var isBag = of.kind === "bag";
+            var def = isBag ? db.bagById[of.bagId] : db.itemById[of.itemId];
+            if (!def) return;
+            var hints = !isBag && !of.bought ? ENG.findCraftHints(r, db, of.itemId, null) : [];
+            var hasBoardPartner = false;
+            for (var h = 0; h < hints.length; h++) {
+              if (hints[h].location === "board" || hints[h].location === "storage") {
+                hasBoardPartner = true;
+                break;
+              }
+            }
+            var rar = def.rarity || "common";
+            var isPrev = state.previewOfferUid === of.uid;
+            card.className = "offer-card rar-" + rar + (of.bought ? " bought" : "") + (hasBoardPartner ? " craft-match" : "") + (isPrev ? " previewing" : "");
+            if (hasBoardPartner) {
+              var tag = document.createElement("div");
+              tag.className = "craft-tag";
+              tag.textContent = "🔗 可合成";
+              card.appendChild(tag);
+            }
+            var top = document.createElement("div");
+            top.className = "offer-top";
+            var img = document.createElement("img");
+            img.className = "offer-icon";
+            setImgSrc(img, "sprites", isBag ? getBagSpriteKey(of.bagId) : getItemSpriteKey(of.itemId), "ic_sword");
+            var meta = document.createElement("div");
+            meta.className = "offer-meta";
+            var nm = document.createElement("div");
+            nm.className = "offer-name";
+            nm.textContent = def.name;
+            var sb = document.createElement("div");
+            sb.className = "offer-sub";
+            sb.textContent = isBag ? ("擴充背包 (" + def.shape.length + "格)") : ((RARITY_LABELS[rar] || "普通") + (def.cooldown > 0 ? (" ・" + def.cooldown + "s") : " ・被動"));
+            meta.appendChild(nm);
+            meta.appendChild(sb);
+            top.appendChild(img);
+            top.appendChild(meta);
+            card.appendChild(top);
+
+
+            var foot = document.createElement("div");
+            foot.className = "offer-foot";
+            var buyBtn = document.createElement("button");
+            buyBtn.className = "offer-buy-pill";
+            buyBtn.innerHTML = (isPrev ? "確認 " : "") + (of.discounted ? ("<del>" + of.origCost + "</del>") : "") + "🪙" + of.cost;
+            buyBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              sfx.unlock();
+              executeBuyOffer(of);
+            });
+
+
+            var lockBtn = document.createElement("button");
+            lockBtn.className = "offer-lock" + (of.locked ? " locked" : "");
+            lockBtn.textContent = of.locked ? "🔒" : "🔓";
+            lockBtn.addEventListener("click", function (ev) {
+              ev.stopPropagation();
+              sfx.unlock();
+              sfx.playClick();
+              of.locked = !of.locked;
+              renderShopPanel();
+              saveGame();
+            });
+            foot.appendChild(buyBtn);
+            foot.appendChild(lockBtn);
+            card.appendChild(foot);
+
+
+            card.addEventListener("click", function () {
+              sfx.unlock();
+              if (of.bought) return;
+              if (state.previewOfferUid === of.uid) {
+                executeBuyOffer(of);
+              } else {
+                sfx.playClick();
+                state.previewOfferUid = of.uid;
+                state.selectedUid = null;
+                renderShopPanel();
+                renderSelectedBar();
+              }
+            });
+            offersEl.appendChild(card);
+          })(r.shop.offers[i]);
+        }
+
+
+        var tray = document.getElementById("storageTray");
+        tray.innerHTML = "";
+        if (r.board.storage.length === 0) {
+          tray.innerHTML = "<span style='font-size:12px;color:#8a6b48;margin:auto;'>暫存箱空置</span>";
+        } else {
+          for (var s = 0; s < r.board.storage.length; s++) {
+            (function (st) {
+              var chip = document.createElement("div");
+              chip.className = "storage-chip" + (state.selectedUid === st.uid ? " selected" : "");
+              var def = st.kind === "bag" ? db.bagById[st.bagId] : db.itemById[st.itemId];
+              var im = document.createElement("img");
+              setImgSrc(im, "sprites", st.kind === "bag" ? getBagSpriteKey(st.bagId) : getItemSpriteKey(st.itemId), "ic_sword");
+              var lb = document.createElement("span");
+              lb.textContent = def ? def.name : "物品";
+              chip.appendChild(im);
+              chip.appendChild(lb);
+
+
+              chip.addEventListener("pointerdown", function (ev) {
+                sfx.unlock();
+                state.previewOfferUid = null;
+                state.selectedUid = st.uid;
+                state.selectedFromStorage = true;
+                state.drag = {
+                  fromStorage: true,
+                  storageInst: st,
+                  uid: st.uid,
+                  kind: st.kind,
+                  itemId: st.itemId,
+                  bagId: st.bagId,
+                  rot: 0,
+                  px: -999,
+                  py: -999,
+                  startX: ev.clientX,
+                  startY: ev.clientY,
+                  clientX: ev.clientX,
+                  clientY: ev.clientY,
+                  isTouch: ev.pointerType === "touch",
+                  moved: false
+                };
+              });
+              tray.appendChild(chip);
+            })(r.board.storage[s]);
+          }
+        }
+      }
+
+
+      function getSelectedRecord() {
+        if (!state.run || !state.selectedUid) return null;
+        var i;
+        for (i = 0; i < state.run.board.items.length; i++) {
+          if (state.run.board.items[i].uid === state.selectedUid) {
+            return { loc: "board", inst: state.run.board.items[i], def: db.itemById[state.run.board.items[i].itemId] };
+          }
+        }
+        for (i = 0; i < state.run.board.storage.length; i++) {
+          var st = state.run.board.storage[i];
+          if (st.uid === state.selectedUid) {
+            return { loc: "storage", inst: st, def: st.kind === "bag" ? db.bagById[st.bagId] : db.itemById[st.itemId] };
+          }
+        }
+        return null;
+      }
+
+
+      function renderMiniShapePreview(def) {
+        var sc = document.getElementById("selShapeCanvas");
+        if (!def || !Array.isArray(def.shape)) {
+          sc.style.display = "none";
+          return;
+        }
+        sc.style.display = "block";
+        var sctx = sc.getContext("2d");
+        sctx.clearRect(0, 0, 56, 56);
+        var pts = def.shape.concat(def.stars || []);
+        var minX = 99, maxX = -99, minY = 99, maxY = -99;
+        var i;
+        for (i = 0; i < pts.length; i++) {
+          if (pts[i][0] < minX) minX = pts[i][0];
+          if (pts[i][0] > maxX) maxX = pts[i][0];
+          if (pts[i][1] < minY) minY = pts[i][1];
+          if (pts[i][1] > maxY) maxY = pts[i][1];
+        }
+        var w = Math.max(1, maxX - minX + 1);
+        var h = Math.max(1, maxY - minY + 1);
+        var cell = Math.floor(44 / Math.max(w, h));
+        var ox = Math.floor((56 - w * cell) / 2);
+        var oy = Math.floor((56 - h * cell) / 2);
+        for (i = 0; i < def.shape.length; i++) {
+          var cx = ox + (def.shape[i][0] - minX) * cell;
+          var cy = oy + (def.shape[i][1] - minY) * cell;
+          sctx.fillStyle = "#b57a42";
+          sctx.fillRect(cx + 1, cy + 1, cell - 2, cell - 2);
+          sctx.strokeStyle = "#5c3416";
+          sctx.strokeRect(cx + 1, cy + 1, cell - 2, cell - 2);
+        }
+        var stars = def.stars || [];
+        for (i = 0; i < stars.length; i++) {
+          var sx = ox + (stars[i][0] - minX + 0.5) * cell;
+          var sy = oy + (stars[i][1] - minY + 0.5) * cell;
+          sctx.fillStyle = "#e89d1c";
+          sctx.font = "bold " + Math.max(9, cell - 2) + "px sans-serif";
+          sctx.textAlign = "center";
+          sctx.textBaseline = "middle";
+          sctx.fillText("★", sx, sy);
+        }
+      }
+
+
+      function renderSelectedBar() {
+        var undoCount = state.run && Array.isArray(state.run.undoStack) ? state.run.undoStack.length : 0;
+        var undoBtn = document.getElementById("btnUndo");
+        undoBtn.disabled = undoCount === 0;
+        undoBtn.textContent = "↩ 復原 (" + undoCount + ")";
+
+
+        var iconEl = document.getElementById("selIcon");
+        var nameEl = document.getElementById("selName");
+        var metaEl = document.getElementById("selMeta");
+        var descEl = document.getElementById("selDesc");
+        var extrasEl = document.getElementById("selExtras");
+        extrasEl.innerHTML = "";
+
+
+        if (state.previewOfferUid && state.run) {
+          var offer = null;
+          for (var oi = 0; oi < state.run.shop.offers.length; oi++) {
+            if (state.run.shop.offers[oi].uid === state.previewOfferUid) { offer = state.run.shop.offers[oi]; break; }
+          }
+          if (offer && !offer.bought) {
+            var oIsBag = offer.kind === "bag";
+            var oDef = oIsBag ? db.bagById[offer.bagId] : db.itemById[offer.itemId];
+            if (oDef) {
+              setImgSrc(iconEl, "sprites", oIsBag ? getBagSpriteKey(offer.bagId) : getItemSpriteKey(offer.itemId), "ic_sword");
+              renderMiniShapePreview(oDef);
+              nameEl.textContent = "【商店預覽】" + oDef.name;
+              metaEl.textContent = "售價 🪙" + offer.cost + (oDef.cooldown > 0 ? (" ・冷卻 " + oDef.cooldown + "s") : "");
+              descEl.textContent = oDef.desc || "";
+              if (!oIsBag) {
+                var oHints = ENG.findCraftHints(state.run, db, offer.itemId, null);
+                if (oHints.length > 0) {
+                  var hp = document.createElement("span");
+                  hp.className = "socket-pill";
+                  hp.style.borderColor = "#3b7ec4";
+                  hp.textContent = "🔗 可與背包「" + oHints[0].partnerName + "」合成 → " + oHints[0].outputName;
+                  extrasEl.appendChild(hp);
+                }
+              }
+              return;
+            }
+          }
+        }
+
+
+        var rec = getSelectedRecord();
+        if (!rec || !rec.def) {
+          document.getElementById("selShapeCanvas").style.display = "none";
+          setImgSrc(iconEl, "sprites", "ic_sword");
+          nameEl.textContent = state.bagMode ? "🎒 移袋模式：拖曳空袋子調整佈局" : "點選或拖曳背包裝備";
+          metaEl.textContent = "";
+          descEl.textContent = "拖曳時另一隻手指輕點畫面即可旋轉 90°；撞到單件裝備會自動互換位置。";
+          document.getElementById("mimicLabel").textContent = "賣出寶箱";
+          return;
+        }
+        var def = rec.def;
+        var isBag = rec.inst.kind === "bag";
+        renderMiniShapePreview(def);
+        setImgSrc(iconEl, "sprites", isBag ? getBagSpriteKey(rec.inst.bagId) : getItemSpriteKey(rec.inst.itemId), "ic_sword");
+        nameEl.textContent = def.name;
+        var sellVal = Math.max(1, Math.floor((def.cost || 2) * 0.5));
+        document.getElementById("mimicLabel").textContent = "賣出 +🪙" + sellVal;
+        metaEl.textContent = isBag ? "功能背包" : ((RARITY_LABELS[def.rarity || "common"] || "普通") + (def.cooldown > 0 ? (" ・冷卻 " + def.cooldown + "s") : " ・被動") + (def.staminaCost > 0 ? (" ・耐力 " + def.staminaCost) : ""));
+        descEl.textContent = def.desc || "";
+
+
+        if (!isBag && def.category === "gem" && db.gemEffects[def.id]) {
+          var ge = db.gemEffects[def.id];
+          var gTip = document.createElement("span");
+          gTip.className = "socket-pill";
+          gTip.textContent = "💎 " + ge.weaponDesc + " ｜ " + ge.armorDesc;
+          extrasEl.appendChild(gTip);
+        }
+
+
+        if (!isBag) {
+          var maxS = ENG.getMaxSocketsForItem(def);
+          var socks = Array.isArray(rec.inst.sockets) ? rec.inst.sockets : [];
+          for (var si = 0; si < maxS; si++) {
+            (function (idx) {
+              var pill = document.createElement("span");
+              pill.className = "socket-pill";
+              if (socks[idx]) {
+                var gDef = db.gemEffects[socks[idx]] || db.itemById[socks[idx]];
+                pill.textContent = "💎 " + (gDef ? gDef.name : socks[idx]) + " ✕拆下";
+                pill.addEventListener("click", function () {
+                  sfx.unlock();
+                  ENG.pushUndoSnapshot(state.run);
+                  var uRes = ENG.unsocketGem(state.run, db, rec.inst.uid, idx);
+                  if (uRes.ok) {
+                    sfx.playConfirm();
+                    showToast("已免費拆下 " + (gDef ? gDef.name : "寶石"));
+                    refreshShopUi();
+                    saveGame();
+                  }
+                });
+              } else {
+                pill.textContent = "◇ 空寶石槽（拖曳寶石鑲嵌）";
+              }
+              extrasEl.appendChild(pill);
+            })(si);
+          }
+
+
+          var hints = ENG.findCraftHints(state.run, db, rec.inst.itemId, rec.inst.uid);
+          if (hints.length > 0) {
+            var hPill = document.createElement("span");
+            hPill.className = "socket-pill";
+            hPill.style.borderColor = hints[0].readyToFuse ? "#d4962a" : "#3b7ec4";
+            hPill.textContent = (hints[0].readyToFuse ? "✨ 戰後合成 → " : "🔗 可合成 → ") + hints[0].outputName + "（需 " + hints[0].partnerName + "）";
+            extrasEl.appendChild(hPill);
+          }
+        }
+      }
+
+
+      function refreshShopUi() {
+        renderTopBar();
+        renderShopPanel();
+        renderSelectedBar();
+      }
+
+
+      /* Canvas Sizing & Layout */
+      function resizeCanvas() {
+        var rect = canvasWrap.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(220, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeLayouts(rect.width, rect.height);
+      }
+
+
+      function computeLayouts(w, h) {
+        if (state.run) {
+          var cols = state.run.board.cols;
+          var rows = state.run.board.rows;
+          var pad = 26;
+          var cell = Math.floor(Math.min((w - pad * 2) / cols, (h - pad * 2) / rows));
+          cell = Math.max(44, Math.min(86, cell));
+          var ox = Math.floor((w - cols * cell) / 2);
+          var oy = Math.floor((h - rows * cell) / 2);
+          state.boardLayout = { ox: ox, oy: oy, cell: cell, cols: cols, rows: rows };
+        }
+        if (state.battle) {
+          var pB = state.battle.player.board;
+          var eB = state.battle.enemy.board;
+          var gap = 54;
+          var halfW = (w - gap - 28) / 2;
+          var maxCols = Math.max(pB.cols, eB.cols);
+          var maxRows = Math.max(pB.rows, eB.rows);
+          var bCell = Math.floor(Math.min(halfW / maxCols, (h - 32) / maxRows));
+          bCell = Math.max(34, Math.min(72, bCell));
+          var pOx = Math.floor(14 + (halfW - pB.cols * bCell) / 2);
+          var eOx = Math.floor(14 + halfW + gap + (halfW - eB.cols * bCell) / 2);
+          var pOy = Math.floor((h - pB.rows * bCell) / 2);
+          var eOy = Math.floor((h - eB.rows * bCell) / 2);
+          state.battleLayout = { pOx: pOx, pOy: pOy, eOx: eOx, eOy: eOy, cell: bCell, pCols: pB.cols, pRows: pB.rows, eCols: eB.cols, eRows: eB.rows, w: w, h: h };
+        }
+      }
+
+
+      function getItemCenterOnLayout(board, it, def, ox, oy, cell) {
+        var cells = ENG.rotateCells(def.shape, it.rot || 0);
+        var sx = 0, sy = 0;
+        for (var i = 0; i < cells.length; i++) {
+          sx += it.x + cells[i][0] + 0.5;
+          sy += it.y + cells[i][1] + 0.5;
+        }
+        return {
+          x: ox + (sx / cells.length) * cell,
+          y: oy + (sy / cells.length) * cell
         };
       }
-    }
 
 
-    function drawWatercolorItem(x, y, w, h, def, rot, cdPct) {
-      var cols = CAT_COLORS[def.category] || CAT_COLORS.relic;
-      ctx.save();
-      var grad = ctx.createLinearGradient(x, y, x + w, y + h);
-      grad.addColorStop(0, cols[0]);
-      grad.addColorStop(1, cols[1]);
-      ctx.fillStyle = grad;
-      ctx.strokeStyle = "#3b2314";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(x + 3, y + 3, w - 6, h - 6, 8);
-      ctx.fill();
-      ctx.stroke();
-
-
-      var drawnSprite = false;
-      if (ASSETS && typeof ASSETS.drawSprite === "function") {
-        drawnSprite = ASSETS.drawSprite(ctx, def.id, x + w / 2, y + h / 2, Math.min(w, h) * 0.72, { time: LAST_TS / 1000, breathe: true });
-      }
-      if (!drawnSprite) {
-        ctx.fillStyle = "rgba(255,255,255,0.22)";
+      function drawWorkshopFrame(ox, oy, cols, rows, cell) {
+        var bw = cols * cell;
+        var bh = rows * cell;
+        ctx.save();
+        ctx.fillStyle = "rgba(54, 30, 14, 0.25)";
         ctx.beginPath();
-        ctx.arc(x + w * 0.35, y + h * 0.32, Math.min(w, h) * 0.22, 0, Math.PI * 2);
+        ctx.roundRect(ox - 10, oy - 8, bw + 20, bh + 20, 14);
         ctx.fill();
-        ctx.fillStyle = "#fff8eb";
-        ctx.font = "bold 12px sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(def.name.slice(0, 4), x + w / 2, y + h / 2);
-      }
-      if (cdPct > 0 && cdPct < 1) {
-        ctx.fillStyle = "rgba(20, 12, 8, 0.45)";
-        ctx.fillRect(x + 4, y + 4, (w - 8) * (1 - cdPct), h - 8);
-      }
-      ctx.restore();
-    }
 
 
-    function drawBoard() {
-      var rect = canvas.getBoundingClientRect();
-      ctx.clearRect(0, 0, rect.width, rect.height);
-      ctx.save();
-      if (SHAKE_TIME > 0) {
-        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
-      }
-      if (ASSETS && typeof ASSETS.drawBackground === "function") {
-        ASSETS.drawBackground(ctx, "main", rect.width, rect.height, 0.35);
-      }
-      if (!RUN) { ctx.restore(); return; }
+        ctx.strokeStyle = "#7a4c25";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(ox - 6, oy - 6, bw + 12, bh + 12, 12);
+        ctx.stroke();
 
 
-      var occ = E.buildBoardOccupancy(RUN.board, DB);
-      var starInfo = E.computeStarLinks(RUN.board, DB);
-      var fusions = E.findFusionLinks(RUN.board, DB);
-      var cell = LAYOUT.cell;
-      var ox = LAYOUT.ox;
-      var oy = LAYOUT.oy;
-      var x, y, i;
+        ctx.strokeStyle = "rgba(245, 200, 76, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.roundRect(ox - 2, oy - 2, bw + 4, bh + 4, 9);
+        ctx.stroke();
+        ctx.setLineDash([]);
 
 
-      for (y = 0; y < RUN.board.rows; y++) {
-        for (x = 0; x < RUN.board.cols; x++) {
-          var gx = ox + x * cell;
-          var gy = oy + y * cell;
-          ctx.fillStyle = occ.unlocked[y][x] ? "#ebd8b7" : "rgba(74, 49, 33, 0.28)";
-          ctx.strokeStyle = occ.unlocked[y][x] ? "#9a6b3d" : "rgba(74, 49, 33, 0.35)";
-          ctx.lineWidth = occ.unlocked[y][x] ? 2 : 1;
+        var rivets = [[ox - 4, oy - 4], [ox + bw + 4, oy - 4], [ox - 4, oy + bh + 4], [ox + bw + 4, oy + bh + 4]];
+        for (var r = 0; r < rivets.length; r++) {
           ctx.beginPath();
-          ctx.roundRect(gx + 2, gy + 2, cell - 4, cell - 4, 6);
+          ctx.arc(rivets[r][0], rivets[r][1], 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#e8b948";
           ctx.fill();
+          ctx.strokeStyle = "#4d2c0f";
+          ctx.lineWidth = 1.5;
           ctx.stroke();
         }
+        ctx.restore();
       }
 
 
-      for (i = 0; i < RUN.board.items.length; i++) {
-        var it = RUN.board.items[i];
-        var def = DB.itemById[it.itemId];
-        if (!def) continue;
-        var sh = E.rotateShapeAndStars(def.shape, def.stars, it.rot || 0);
-        var cdPct = 0;
-        if (PHASE === "battle" && BATTLE && BATTLE.player.itemByUid[it.uid]) {
-          var rt = BATTLE.player.itemByUid[it.uid];
-          if (rt.cooldown > 0) cdPct = Math.min(1, rt.timer / rt.cooldown);
-        }
-        drawWatercolorItem(ox + it.x * cell, oy + it.y * cell, sh.w * cell, sh.h * cell, def, it.rot, cdPct);
-        if (SEL && SEL.source === "board" && SEL.uid === it.uid) {
-          ctx.strokeStyle = "#facc15";
-          ctx.lineWidth = 3;
-          ctx.strokeRect(ox + it.x * cell + 2, oy + it.y * cell + 2, sh.w * cell - 4, sh.h * cell - 4);
-        }
-      }
+      function drawBoardOnCanvas(board, ox, oy, cell, nowSec, opts) {
+        var options = opts || {};
+        drawWorkshopFrame(ox, oy, board.cols, board.rows, cell);
+        var occ = ENG.buildBoardOccupancy(board, db);
+        var x, y, i;
 
 
-      for (i = 0; i < fusions.length; i++) {
-        var lk = fusions[i];
-        var a = null, b = null;
-        for (var k = 0; k < RUN.board.items.length; k++) {
-          if (RUN.board.items[k].uid === lk.uidA) a = RUN.board.items[k];
-          if (RUN.board.items[k].uid === lk.uidB) b = RUN.board.items[k];
+        for (y = 0; y < board.rows; y++) {
+          for (x = 0; x < board.cols; x++) {
+            var cx = ox + x * cell;
+            var cy = oy + y * cell;
+            var bg = occ.bagAt[y][x];
+            if (options.skipBagUid && bg && bg.uid === options.skipBagUid) bg = null;
+            var tileKey = bg ? getBagTileKey(bg.bagId) : "bag_cell_locked";
+            var drawn = assets && assets.drawTile(ctx, tileKey, cx + 1, cy + 1, cell - 2, cell - 2, { alpha: bg ? 0.96 : 0.42 });
+            if (!drawn) {
+              ctx.fillStyle = bg ? "rgba(182, 134, 86, 0.48)" : "rgba(72, 48, 30, 0.16)";
+              ctx.fillRect(cx + 2, cy + 2, cell - 4, cell - 4);
+            }
+            ctx.strokeStyle = bg ? "rgba(92, 56, 28, 0.42)" : "rgba(92, 56, 28, 0.14)";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cx + 1.5, cy + 1.5, cell - 3, cell - 3);
+          }
         }
-        if (a && b) {
+
+
+        var runtimeMap = options.runtimeByUid || null;
+        for (i = 0; i < board.items.length; i++) {
+          var it = board.items[i];
+          if (options.skipUid && it.uid === options.skipUid) continue;
+          var def = db.itemById[it.itemId];
+          if (!def) continue;
+          var cells = ENG.rotateCells(def.shape, it.rot || 0);
+          var minX = 99, maxX = -99, minY = 99, maxY = -99;
+          for (var c = 0; c < cells.length; c++) {
+            var gx = it.x + cells[c][0];
+            var gy = it.y + cells[c][1];
+            if (gx < minX) minX = gx;
+            if (gx > maxX) maxX = gx;
+            if (gy < minY) minY = gy;
+            if (gy > maxY) maxY = gy;
+          }
+          var bx = ox + minX * cell;
+          var by = oy + minY * cell;
+          var bw = (maxX - minX + 1) * cell;
+          var bh = (maxY - minY + 1) * cell;
+          var rar = def.rarity || "common";
+          var rarColor = RARITY_COLORS[rar] || "#9c8568";
+          var isSelected = options.selectedUid === it.uid;
+          var rt = runtimeMap ? runtimeMap[it.uid] : null;
+          var sprVal = state.springs[it.uid] ? state.springs[it.uid].step(0.016) : 1;
+
+
           ctx.save();
-          ctx.strokeStyle = lk.tier >= 3 ? "#facc15" : "#38bdf8";
-          ctx.lineWidth = 4;
-          ctx.setLineDash([6, 4]);
+          for (var k = 0; k < cells.length; k++) {
+            var px = ox + (it.x + cells[k][0]) * cell;
+            var py = oy + (it.y + cells[k][1]) * cell;
+            ctx.fillStyle = isSelected ? "rgba(245, 200, 76, 0.24)" : "rgba(255, 248, 232, 0.14)";
+            ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
+            ctx.strokeStyle = isSelected ? "#f5c84c" : rarColor;
+            ctx.lineWidth = isSelected ? 3 : (rar === "legendary" || rar === "epic" ? 2.5 : 1.8);
+            ctx.strokeRect(px + 2.5, py + 2.5, cell - 5, cell - 5);
+          }
+
+
+          var centerX = bx + bw / 2;
+          var centerY = by + bh / 2;
+          var spriteSize = Math.min(bw, bh) * 0.92;
+          var recentTrig = rt && (nowSec - rt.lastTriggerTime) < 0.25;
+          var auraGlow = null;
+          if (recentTrig) auraGlow = "#ffe175";
+          else if (isSelected) auraGlow = "#f5c84c";
+          else if (rar === "legendary") auraGlow = "rgba(245, 190, 56, 0.75)";
+          else if (rar === "epic") auraGlow = "rgba(155, 96, 230, 0.6)";
+
+
+          var drewSprite = assets && assets.drawSprite(ctx, getItemSpriteKey(it.itemId), centerX, centerY, spriteSize, {
+            scaleX: sprVal,
+            scaleY: sprVal,
+            glow: auraGlow,
+            hitFlash: Boolean(recentTrig)
+          });
+          if (!drewSprite) {
+            ctx.fillStyle = "#4d2f1a";
+            ctx.font = "bold 12px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(def.name.slice(0, 4), centerX, centerY + 4);
+          }
+
+
+          if (rt && rt.cooldown > 0) {
+            var prog = Math.max(0, Math.min(1, rt.cooldownProgress || 0));
+            ctx.fillStyle = "rgba(255, 245, 210, 0.26)";
+            ctx.fillRect(bx + 3, by + bh - bh * prog + 3, bw - 6, Math.max(0, bh * prog - 6));
+            ctx.fillStyle = "rgba(245, 200, 76, 0.85)";
+            ctx.fillRect(bx + 3, by + bh - bh * prog, bw - 6, 2);
+          }
+
+
+          var socks = Array.isArray(it.sockets) ? it.sockets : [];
+          var maxS = ENG.getMaxSocketsForItem(def);
+          if (maxS > 0) {
+            for (var si = 0; si < maxS; si++) {
+              var sx = bx + bw - 12 - si * 16;
+              var sy = by + bh - 12;
+              if (socks[si]) {
+                var ge = db.gemEffects[socks[si]];
+                ctx.beginPath();
+                ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+                ctx.fillStyle = ge ? ge.color : "#7fd6ff";
+                ctx.fill();
+                ctx.lineWidth = 1.5;
+                ctx.strokeStyle = "#fff8e8";
+                ctx.stroke();
+              } else if (options.showEmptySockets) {
+                var drewSock = assets && assets.drawVfx(ctx, "gem_socket", sx, sy, 14, { alpha: 0.75 });
+                if (!drewSock) {
+                  ctx.beginPath();
+                  ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+                  ctx.strokeStyle = "rgba(255, 240, 200, 0.7)";
+                  ctx.lineWidth = 1.5;
+                  ctx.stroke();
+                }
+              }
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+
+      function drawStarsAndRopes(board, ox, oy, cell, nowSec) {
+        var fusionLinks = ENG.findFusionLinks(board, db);
+        var i;
+        for (i = 0; i < fusionLinks.length; i++) {
+          var fl = fusionLinks[i];
+          var itA = null, itB = null;
+          for (var k = 0; k < board.items.length; k++) {
+            if (board.items[k].uid === fl.uidA) itA = board.items[k];
+            if (board.items[k].uid === fl.uidB) itB = board.items[k];
+          }
+          if (!itA || !itB) continue;
+          var cA = getItemCenterOnLayout(board, itA, db.itemById[itA.itemId], ox, oy, cell);
+          var cB = getItemCenterOnLayout(board, itB, db.itemById[itB.itemId], ox, oy, cell);
+          ctx.save();
+          ctx.strokeStyle = "#ffd95c";
+          ctx.lineWidth = 5;
+          ctx.shadowColor = "#ffae00";
+          ctx.shadowBlur = 12;
+          ctx.setLineDash([10, 5]);
+          ctx.lineDashOffset = -nowSec * 28;
           ctx.beginPath();
-          ctx.moveTo(ox + (a.x + 0.5) * cell, oy + (a.y + 0.5) * cell);
-          ctx.lineTo(ox + (b.x + 0.5) * cell, oy + (b.y + 0.5) * cell);
+          ctx.moveTo(cA.x, cA.y);
+          ctx.lineTo(cB.x, cB.y);
+          ctx.stroke();
+          ctx.strokeStyle = "#fff8d6";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+
+        if (state.previewOfferUid && state.run) {
+          var pOffer = null;
+          for (i = 0; i < state.run.shop.offers.length; i++) {
+            if (state.run.shop.offers[i].uid === state.previewOfferUid) { pOffer = state.run.shop.offers[i]; break; }
+          }
+          if (pOffer && pOffer.kind === "item" && !pOffer.bought) {
+            var pHints = ENG.findCraftHints(state.run, db, pOffer.itemId, null);
+            for (i = 0; i < pHints.length; i++) {
+              if (pHints[i].location !== "board") continue;
+              for (var b = 0; b < board.items.length; b++) {
+                if (board.items[b].uid === pHints[i].partnerUid) {
+                  var ptC = getItemCenterOnLayout(board, board.items[b], db.itemById[board.items[b].itemId], ox, oy, cell);
+                  ctx.save();
+                  ctx.strokeStyle = "#3fa3ff";
+                  ctx.lineWidth = 4;
+                  ctx.shadowColor = "#3fa3ff";
+                  ctx.shadowBlur = 14;
+                  ctx.beginPath();
+                  ctx.arc(ptC.x, ptC.y, cell * 0.48, 0, Math.PI * 2);
+                  ctx.stroke();
+                  ctx.restore();
+                }
+              }
+            }
+          }
+        }
+
+
+        var activeUid = state.drag && !state.drag.fromStorage && state.drag.kind !== "bag" ? state.drag.uid : state.selectedUid;
+        if (!activeUid) return;
+        var activeItem = null;
+        for (i = 0; i < board.items.length; i++) {
+          if (board.items[i].uid === activeUid) { activeItem = board.items[i]; break; }
+        }
+        if (!activeItem) return;
+        var starInfo = ENG.computeStarLinks(board, db);
+        var stEntry = starInfo.starMap[activeItem.uid];
+        if (stEntry && stEntry.cells) {
+          var srcC = getItemCenterOnLayout(board, activeItem, db.itemById[activeItem.itemId], ox, oy, cell);
+          for (i = 0; i < stEntry.cells.length; i++) {
+            var sc = stEntry.cells[i];
+            if (sc.x < 0 || sc.x >= board.cols || sc.y < 0 || sc.y >= board.rows) continue;
+            var sx = ox + (sc.x + 0.5) * cell;
+            var sy = oy + (sc.y + 0.5) * cell;
+            if (sc.lit) {
+              ctx.save();
+              ctx.strokeStyle = "rgba(255, 215, 74, 0.75)";
+              ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.moveTo(srcC.x, srcC.y);
+              ctx.lineTo(sx, sy);
+              ctx.stroke();
+              ctx.restore();
+              if (!(assets && assets.drawVfx(ctx, "star_lit", sx, sy, cell * 0.48, { rotation: nowSec * 1.4 }))) {
+                ctx.fillStyle = "#ffd84d";
+                ctx.font = "bold 20px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("★", sx, sy + 7);
+              }
+            } else {
+              if (!(assets && assets.drawVfx(ctx, "star_empty", sx, sy, cell * 0.42, { alpha: 0.85 }))) {
+                ctx.fillStyle = "rgba(255, 240, 200, 0.75)";
+                ctx.font = "bold 18px sans-serif";
+                ctx.textAlign = "center";
+                ctx.fillText("☆", sx, sy + 6);
+              }
+            }
+          }
+        }
+
+
+        var hints = ENG.findCraftHints(state.run, db, activeItem.itemId, activeItem.uid);
+        var aCenter = getItemCenterOnLayout(board, activeItem, db.itemById[activeItem.itemId], ox, oy, cell);
+        for (i = 0; i < hints.length; i++) {
+          if (hints[i].location !== "board" || hints[i].readyToFuse) continue;
+          var partner = null;
+          for (var p = 0; p < board.items.length; p++) {
+            if (board.items[p].uid === hints[i].partnerUid) { partner = board.items[p]; break; }
+          }
+          if (!partner) continue;
+          var pCenter = getItemCenterOnLayout(board, partner, db.itemById[partner.itemId], ox, oy, cell);
+          ctx.save();
+          ctx.strokeStyle = "#4fa4ff";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 6]);
+          ctx.lineDashOffset = -nowSec * 18;
+          ctx.beginPath();
+          ctx.moveTo(aCenter.x, aCenter.y);
+          ctx.lineTo(pCenter.x, pCenter.y);
           ctx.stroke();
           ctx.restore();
         }
       }
 
 
-      if (SEL && SEL.source === "board" && starInfo.starMap[SEL.uid]) {
-        var scs = starInfo.starMap[SEL.uid].cells;
-        for (i = 0; i < scs.length; i++) {
-          if (scs[i].x >= 0 && scs[i].x < RUN.board.cols && scs[i].y >= 0 && scs[i].y < RUN.board.rows) {
-            ctx.font = "16px sans-serif";
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-            ctx.fillStyle = scs[i].lit ? "#facc15" : "rgba(255,255,255,0.6)";
-            ctx.fillText("⭐", ox + (scs[i].x + 0.5) * cell, oy + (scs[i].y + 0.5) * cell);
+      /* Battle Flow & VFX Spawning */
+      function getBoardItemCoords(side, uid) {
+        if (!state.battle) return null;
+        var bl = state.battleLayout;
+        var isP = side === "player";
+        var brd = isP ? state.battle.player.board : state.battle.enemy.board;
+        var ox = isP ? bl.pOx : bl.eOx;
+        var oy = isP ? bl.pOy : bl.eOy;
+        for (var i = 0; i < brd.items.length; i++) {
+          if (brd.items[i].uid === uid) {
+            return getItemCenterOnLayout(brd, brd.items[i], db.itemById[brd.items[i].itemId], ox, oy, bl.cell);
           }
         }
+        return null;
       }
 
 
-      if (DRAG && PHASE === "shop") {
-        var dDef = DRAG.kind === "bag" ? DB.bagById[DRAG.id] : DB.itemById[DRAG.id];
-        if (dDef) {
-          var dSh = E.rotateShapeAndStars(dDef.shape, dDef.stars || [], DRAG.rot || 0);
-          ctx.globalAlpha = 0.78;
-          drawWatercolorItem(DRAG.px - (dSh.w * cell) / 2, DRAG.py - 48 - (dSh.h * cell) / 2, dSh.w * cell, dSh.h * cell, dDef, DRAG.rot, 0);
-          ctx.globalAlpha = 1;
-        }
-      }
+      function spawnBattleVfxForEvent(ev) {
+        if (!state.battle) return;
+        var bl = state.battleLayout;
+        var isPlayerActor = ev.side === "player";
+        var srcBoard = isPlayerActor ? state.battle.player.board : state.battle.enemy.board;
+        var srcOx = isPlayerActor ? bl.pOx : bl.eOx;
+        var srcOy = isPlayerActor ? bl.pOy : bl.eOy;
+        var tgtOx = isPlayerActor ? bl.eOx : bl.pOx;
+        var tgtOy = isPlayerActor ? bl.eOy : bl.pOy;
+        var tgtCols = isPlayerActor ? bl.eCols : bl.pCols;
+        var tgtRows = isPlayerActor ? bl.eRows : bl.pRows;
 
 
-      for (i = PARTICLES.length - 1; i >= 0; i--) {
-        var pt = PARTICLES[i];
-        ctx.fillStyle = pt.color;
-        ctx.globalAlpha = Math.max(0, pt.life * 2);
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-
-
-      for (i = FLOATERS.length - 1; i >= 0; i--) {
-        var fl = FLOATERS[i];
-        ctx.font = "900 18px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = fl.color;
-        ctx.strokeStyle = "#1c110a";
-        ctx.lineWidth = 3;
-        ctx.strokeText(fl.text, fl.x, fl.y);
-        ctx.fillText(fl.text, fl.x, fl.y);
-      }
-      ctx.restore();
-    }
-
-
-    function gridFromPoint(px, py) {
-      return {
-        gx: Math.floor((px - LAYOUT.ox) / LAYOUT.cell),
-        gy: Math.floor((py - LAYOUT.oy) / LAYOUT.cell)
-      };
-    }
-
-
-    function tryPlaceSelectedAt(gx, gy) {
-      if (!SEL || !RUN) return false;
-      if (SEL.kind === "bag") {
-        var placedB = E.placeBag(RUN, DB, SEL.id, gx, gy, SEL.rot);
-        if (placedB && SEL.source === "storage") {
-          RUN.board.storage = RUN.board.storage.filter(function (s) { return s.uid !== SEL.uid; });
-          SEL = null;
-          playTone(620, 0.08, "triangle", 0.07);
-          renderShop();
-          saveNow();
-          return true;
-        }
-        return false;
-      }
-      var ignoreUid = SEL.source === "board" ? SEL.uid : null;
-      if (E.canPlaceItem(RUN.board, DB, SEL.id, gx, gy, SEL.rot, ignoreUid)) {
-        var placed = E.placeItem(RUN, DB, SEL.id, gx, gy, SEL.rot, ignoreUid);
-        if (placed) {
-          if (SEL.source === "storage") {
-            RUN.board.storage = RUN.board.storage.filter(function (s) { return s.uid !== SEL.uid; });
+        if (ev.type === "starBeam") {
+          var fc = getBoardItemCoords(ev.side, ev.fromUid);
+          var tc = getBoardItemCoords(ev.side, ev.toUid);
+          if (fc && tc) {
+            state.starBeams.push({ x1: fc.x, y1: fc.y, x2: tc.x, y2: tc.y, life: 0.35, maxLife: 0.35 });
+            getSpring(ev.fromUid).impulse(3.5);
           }
-          SEL = { source: "board", uid: placed.uid, kind: "item", id: placed.itemId, rot: placed.rot };
-          playTone(620, 0.07, "triangle", 0.07);
-          renderShop();
-          saveNow();
-          return true;
-        }
-      }
-      return false;
-    }
-
-
-    canvas.addEventListener("pointerdown", function (ev) {
-      if (PHASE !== "shop" || !RUN) return;
-      var rect = canvas.getBoundingClientRect();
-      var px = ev.clientX - rect.left;
-      var py = ev.clientY - rect.top;
-      var g = gridFromPoint(px, py);
-      var occ = E.buildBoardOccupancy(RUN.board, DB);
-      var hitItem = (g.gy >= 0 && g.gy < RUN.board.rows && g.gx >= 0 && g.gx < RUN.board.cols) ? occ.itemAt[g.gy][g.gx] : null;
-      if (hitItem) {
-        SEL = { source: "board", uid: hitItem.uid, kind: "item", id: hitItem.itemId, rot: hitItem.rot || 0 };
-        DRAG = { source: "board", uid: hitItem.uid, kind: "item", id: hitItem.itemId, rot: hitItem.rot || 0, px: px, py: py, moved: false };
-        playTone(480, 0.04, "sine", 0.05);
-        updateDetailBar();
-      } else if (SEL) {
-        if (!tryPlaceSelectedAt(g.gx, g.gy)) {
-          showToast("此格無法放置，試試按「旋轉 90°」或移至已解鎖袋格");
-          playTone(190, 0.08, "sawtooth", 0.05);
-        }
-      }
-    });
-
-
-    canvas.addEventListener("pointermove", function (ev) {
-      if (!DRAG || PHASE !== "shop") return;
-      var rect = canvas.getBoundingClientRect();
-      DRAG.px = ev.clientX - rect.left;
-      DRAG.py = ev.clientY - rect.top;
-      DRAG.moved = true;
-    });
-
-
-    canvas.addEventListener("pointerup", function () {
-      if (!DRAG || PHASE !== "shop") return;
-      if (DRAG.moved) {
-        var g = gridFromPoint(DRAG.px, DRAG.py - 48);
-        tryPlaceSelectedAt(g.gx, g.gy);
-      }
-      DRAG = null;
-    });
-
-
-    function loop(ts) {
-      var dt = LAST_TS ? Math.min(0.05, (ts - LAST_TS) / 1000) : 0.016;
-      LAST_TS = ts;
-      if (SHAKE_TIME > 0) SHAKE_TIME = Math.max(0, SHAKE_TIME - dt);
-      for (var i = FLOATERS.length - 1; i >= 0; i--) {
-        FLOATERS[i].y -= 38 * dt;
-        FLOATERS[i].life -= dt;
-        if (FLOATERS[i].life <= 0) FLOATERS.splice(i, 1);
-      }
-      for (var p = PARTICLES.length - 1; p >= 0; p--) {
-        PARTICLES[p].x += PARTICLES[p].vx * dt;
-        PARTICLES[p].y += PARTICLES[p].vy * dt;
-        PARTICLES[p].life -= dt;
-        if (PARTICLES[p].life <= 0) PARTICLES.splice(p, 1);
-      }
-      if (PHASE === "battle" && BATTLE && !BATTLE.done) {
-        ACCUM_MS += dt * 1000 * SPEED_MULT;
-        while (ACCUM_MS >= E.STEP_MS && !BATTLE.done) {
-          ACCUM_MS -= E.STEP_MS;
-          var evs = E.stepBattle(BATTLE);
-          handleBattleEvents(evs);
-        }
-        updateBattleHud();
-        if (BATTLE.done) finishBattle();
-      }
-      if (PHASE === "shop" || PHASE === "battle") drawBoard();
-      requestAnimationFrame(loop);
-    }
-
-
-    function bindUiEvents() {
-      document.getElementById("btnStartNew").onclick = function () {
-        var isWide = window.innerWidth >= 820;
-        RUN = E.createRun(DB, { classId: SELECTED_CLASS, gridCols: isWide ? 8 : 7, gridRows: isWide ? 6 : 5 });
-        SAVE.summary.totalRuns += 1;
-        switchScreen("shop");
-        updateHud();
-        renderShop();
-        saveNow();
-      };
-      document.getElementById("btnContinue").onclick = function () {
-        if (!SAVE || !SAVE.activeRun) return;
-        RUN = E.deserializeRun(SAVE.activeRun);
-        switchScreen("shop");
-        updateHud();
-        renderShop();
-      };
-      document.getElementById("btnTitleSettings").onclick = showSettingsModal;
-      document.getElementById("btnSettings").onclick = showSettingsModal;
-      document.getElementById("btnGridToggle").onclick = function () {
-        if (!RUN || PHASE !== "shop") return;
-        var nextCols = RUN.board.cols === 7 ? 8 : 7;
-        E.resizeBoard(RUN, nextCols, nextCols === 8 ? 6 : 5);
-        updateHud();
-        resizeCanvas();
-        saveNow();
-      };
-      document.getElementById("btnReroll").onclick = function () {
-        if (!RUN || PHASE !== "shop") return;
-        if (!E.rerollShop(RUN, DB, E.createRng(Date.now()))) {
-          showToast("金幣不足，無法重抽");
           return;
         }
-        playTone(500, 0.06, "triangle", 0.06);
-        updateHud();
-        renderShop();
-        saveNow();
-      };
-      document.getElementById("btnFight").onclick = startBattle;
-      document.getElementById("btnSpeed").onclick = function () {
-        SPEED_MULT = SPEED_MULT === 1 ? 2 : (SPEED_MULT === 2 ? 3 : 1);
-        this.textContent = SPEED_MULT + "x";
-        saveNow();
-      };
-      document.getElementById("btnRotate").onclick = function () {
-        if (!SEL || !RUN || PHASE !== "shop") return;
-        SEL.rot = ((SEL.rot || 0) + 1) % 4;
-        if (SEL.source === "board") {
-          var it = RUN.board.items.find(function (x) { return x.uid === SEL.uid; });
-          if (it) {
-            if (E.canPlaceItem(RUN.board, DB, it.itemId, it.x, it.y, SEL.rot, it.uid)) {
-              it.rot = SEL.rot;
+
+
+        var sx = srcOx + (srcBoard.cols * bl.cell) / 2;
+        var sy = srcOy + (srcBoard.rows * bl.cell) / 2;
+        if (ev.sourceItemUid) {
+          var sc = getBoardItemCoords(ev.side, ev.sourceItemUid);
+          if (sc) { sx = sc.x; sy = sc.y; }
+        }
+        var tx = tgtOx + (tgtCols * bl.cell) / 2 + (Math.random() - 0.5) * 60;
+        var ty = tgtOy + (tgtRows * bl.cell) / 2 + (Math.random() - 0.5) * 50;
+
+
+        if (ev.type === "trigger" && ev.sourceItemUid) {
+          getSpring(ev.sourceItemUid).impulse(5.5);
+          state.triggerCombo = (state.triggerCombo + 1) % 10;
+          if (state.battleSpeed <= 2) sfx.playScale(state.triggerCombo);
+          return;
+        }
+        if (ev.type === "hit" || ev.type === "crit") {
+          var isCrit = ev.type === "crit";
+          var sprKey = "proj_" + (ev.vfxType || "slash");
+          vfx.spawnProjectile({
+            x: sx, y: sy, tx: tx, ty: ty,
+            spriteKey: sprKey, group: "vfx", size: isCrit ? 62 : 48, arc: 44, dur: 0.24, spin: 0.4,
+            glow: isCrit ? "#ffe169" : null,
+            onArrive: function () {
+              vfx.spawnFloater({ x: tx, y: ty - 14, text: (isCrit ? "💥" : "-") + ev.amount, color: isCrit ? "#ffd84d" : "#ff6b57", crit: isCrit });
+              if (isCrit || ev.amount >= 14) {
+                hitstop.trigger(isCrit ? 38 : 25);
+                shake.add(isCrit ? 7 : 4, 0.18);
+              }
+              if (isPlayerActor) state.eFlashTimer = 0.14;
+              else state.pFlashTimer = 0.14;
+              sfx.playHit(isCrit);
+            }
+          });
+        } else if (ev.type === "block" && ev.amount > 0) {
+          vfx.spawnSpriteFx({ x: sx, y: sy, keys: ["proj_shield"], size: 46, life: 0.35, glow: "#7bc2ff" });
+          vfx.spawnFloater({ x: sx, y: sy - 12, text: "+🛡️" + ev.amount, color: "#70baff", crit: false });
+        } else if (ev.type === "heal" && ev.amount > 0) {
+          vfx.spawnSpriteFx({ x: sx, y: sy, keys: ["proj_heal"], size: 46, life: 0.35, glow: "#75e691" });
+          vfx.spawnFloater({ x: sx, y: sy - 12, text: "+💚" + ev.amount, color: "#6ee087", crit: false });
+        } else if (ev.type === "debuff" && ev.stacks > 0) {
+          var dKey = ev.stat === "poison" ? "proj_poison" : (ev.stat === "burn" ? "proj_fire" : "proj_ice");
+          vfx.spawnProjectile({ x: sx, y: sy, tx: tx, ty: ty, spriteKey: dKey, group: "vfx", size: 42, arc: 36, dur: 0.26, spin: 0.5 });
+        } else if (ev.type === "fatigue") {
+          shake.add(5, 0.2);
+          vfx.spawnFloater({ x: bl.w / 2, y: 70, text: "💀 疲勞 -" + ev.amount, color: "#ff7a6b", crit: true });
+        }
+      }
+
+
+      function renderStatusBadges(side, el, buffs) {
+        el.innerHTML = "";
+        var prev = state.prevStatus[side] || {};
+        var nextPrev = {};
+        var keys = ["block", "poison", "burn", "cold", "regen", "luck", "vamp", "thorns", "empower", "heat", "blind"];
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var v = buffs[k] || 0;
+          if (v <= 0) continue;
+          nextPrev[k] = v;
+          var info = STATUS_LABELS[k];
+          var sp = document.createElement("span");
+          sp.className = "st-badge" + (v > (prev[k] || 0) ? " pop" : "");
+          sp.style.borderColor = info[2];
+          sp.style.color = info[2];
+          var url = info[3] ? assetUrl("vfx", info[3]) : "";
+          if (url) {
+            var im = document.createElement("img");
+            im.src = url;
+            sp.appendChild(im);
+            sp.appendChild(document.createTextNode(" " + v));
+          } else {
+            sp.textContent = info[0] + " " + v;
+          }
+          sp.title = info[1] + "：" + v;
+          el.appendChild(sp);
+        }
+        state.prevStatus[side] = nextPrev;
+      }
+      function renderBattleInspector() {
+        var box = document.getElementById("battleInspector");
+        if (!state.inspectedBattleItem || !state.battle) {
+          box.classList.remove("show");
+          return;
+        }
+        var info = state.inspectedBattleItem;
+        var f = info.side === "enemy" ? state.battle.enemy : state.battle.player;
+        var rt = f.itemByUid[info.uid];
+        var def = rt ? db.itemById[rt.itemId] : null;
+        if (!rt || !def) {
+          box.classList.remove("show");
+          return;
+        }
+        setImgSrc(document.getElementById("inspImg"), "sprites", getItemSpriteKey(rt.itemId), "ic_sword");
+        document.getElementById("inspTitle").textContent = (info.side === "enemy" ? "【對手】" : "【我方】") + def.name + (rt.cooldown > 0 ? (" ・冷卻 " + rt.cooldown + "s") : " ・被動");
+        document.getElementById("inspDesc").textContent = def.desc || "";
+        document.getElementById("inspStats").textContent = "本場統計：觸發 " + rt.triggerCount + " 次 ｜ 傷害 " + rt.totalDamage + " ｜ 護甲 " + rt.totalBlock + " ｜ 治療 " + rt.totalHeal;
+        box.classList.add("show");
+      }
+
+
+      function updateBattleHud(dt) {
+        if (!state.battle) return;
+        var b = state.battle;
+        var p = b.player;
+        var e = b.enemy;
+        pGhostHp.setTarget(p.maxHp > 0 ? p.hp / p.maxHp : 0);
+        eGhostHp.setTarget(e.maxHp > 0 ? e.hp / e.maxHp : 0);
+        var pg = pGhostHp.step(dt);
+        var eg = eGhostHp.step(dt);
+
+
+        document.getElementById("pBattleHpText").textContent = p.hp + " / " + p.maxHp + (p.buffs.block > 0 ? (" (+" + p.buffs.block + "🛡️)") : "");
+        document.getElementById("eBattleHpText").textContent = e.hp + " / " + e.maxHp + (e.buffs.block > 0 ? (" (+" + e.buffs.block + "🛡️)") : "");
+        document.getElementById("pHpFill").style.width = (pg.value * 100).toFixed(1) + "%";
+        document.getElementById("pHpGhost").style.width = (pg.ghost * 100).toFixed(1) + "%";
+        document.getElementById("eHpFill").style.width = (eg.value * 100).toFixed(1) + "%";
+        document.getElementById("eHpGhost").style.width = (eg.ghost * 100).toFixed(1) + "%";
+        document.getElementById("pStamFill").style.width = Math.min(100, (p.stamina / p.maxStamina) * 100).toFixed(1) + "%";
+        document.getElementById("eStamFill").style.width = Math.min(100, (e.stamina / e.maxStamina) * 100).toFixed(1) + "%";
+
+
+        document.getElementById("battleTimer").textContent = b.time.toFixed(1) + "s";
+        document.getElementById("fatigueText").textContent = b.fatigueCountdown > 0 ? ("疲勞 " + Math.ceil(b.fatigueCountdown) + "s") : "疲勞傷害中!";
+        document.getElementById("fatigueVignette").classList.toggle("active", b.fatigueCountdown <= 0);
+
+
+        document.getElementById("telDps").textContent = b.stats.player.dps.toFixed(1);
+        document.getElementById("telDmg").textContent = String(b.stats.player.damage);
+        document.getElementById("telBlk").textContent = String(b.stats.player.block);
+        document.getElementById("telHeal").textContent = String(b.stats.player.heal);
+        document.getElementById("telPsn").textContent = String(e.buffs.poison || 0);
+
+
+        if (state.pFlashTimer > 0) state.pFlashTimer = Math.max(0, state.pFlashTimer - dt);
+        if (state.eFlashTimer > 0) state.eFlashTimer = Math.max(0, state.eFlashTimer - dt);
+        document.getElementById("pBattleAvatar").classList.toggle("flash", state.pFlashTimer > 0);
+        document.getElementById("eBattleAvatar").classList.toggle("flash", state.eFlashTimer > 0);
+
+
+        renderStatusBadges("player", document.getElementById("pStatusRow"), p.buffs);
+        renderStatusBadges("enemy", document.getElementById("eStatusRow"), e.buffs);
+        if (state.inspectedBattleItem) renderBattleInspector();
+      }
+
+
+      function startBattlePhase() {
+        if (!state.run) return;
+        sfx.unlock();
+        sfx.playConfirm();
+        ENG.clearUndoStack(state.run);
+        state.selectedUid = null;
+        state.previewOfferUid = null;
+        state.bagMode = false;
+        state.drag = null;
+        state.inspectedBattleItem = null;
+        state.fusionAnimating = false;
+        state.starBeams = [];
+        state.prevStatus = { player: {}, enemy: {} };
+        document.getElementById("battleInspector").classList.remove("show");
+
+
+        var r = state.run;
+        var cls = db.classById[r.classId] || db.classes[0];
+        var pSnap = {
+          name: cls ? cls.name : "冒險者",
+          title: r.subclassId && db.subclassById[r.subclassId] ? db.subclassById[r.subclassId].name : (cls ? cls.title : ""),
+          classId: r.classId,
+          subclassId: r.subclassId,
+          skillBadges: r.skillBadges,
+          totalFusions: r.stats.totalFusions,
+          avatarKey: "hero_" + r.classId,
+          badgeKey: r.subclassId && db.subclassBadges ? db.subclassBadges[r.subclassId] : null,
+          maxHp: ENG.getPlayerMaxHp(r, db),
+          board: r.board
+        };
+        var rng = ENG.createRng(r.seed + r.round * 1009);
+        var eSnap = ENG.pickOpponent(r, db, state.ghostPool, rng);
+        state.battle = ENG.createBattle(pSnap, eSnap, db, r.seed + r.round * 37);
+        state.battlePaused = true;
+        state.battleAccum = 0;
+        state.triggerCombo = 0;
+        pGhostHp.setTarget(1);
+        eGhostHp.setTarget(1);
+
+
+        document.getElementById("pBattleName").textContent = state.battle.player.name;
+        document.getElementById("eBattleName").textContent = state.battle.enemy.name;
+        setImgSrc(document.getElementById("pBattleAvatar"), "sprites", state.battle.player.avatarKey, "hero_ranger");
+        setImgSrc(document.getElementById("eBattleAvatar"), "sprites", state.battle.enemy.avatarKey, "hero_berserker");
+        var pSubEl = document.getElementById("pBattleSub");
+        var eSubEl = document.getElementById("eBattleSub");
+        if (state.battle.player.badgeKey) { pSubEl.style.display = "block"; setImgSrc(pSubEl, "sprites", state.battle.player.badgeKey); }
+        else pSubEl.style.display = "none";
+        if (state.battle.enemy.badgeKey) { eSubEl.style.display = "block"; setImgSrc(eSubEl, "sprites", state.battle.enemy.badgeKey); }
+        else eSubEl.style.display = "none";
+
+
+        setImgSrc(document.getElementById("vsPlayerImg"), "sprites", state.battle.player.avatarKey, "hero_ranger");
+        setImgSrc(document.getElementById("vsEnemyImg"), "sprites", state.battle.enemy.avatarKey, "hero_berserker");
+        setImgSrc(document.getElementById("vsEmblemImg"), "vfx", "vs_emblem");
+        document.getElementById("vsPlayerName").textContent = state.battle.player.name;
+        document.getElementById("vsPlayerTitle").textContent = state.battle.player.title || "冒險工坊旅人";
+        document.getElementById("vsEnemyName").textContent = state.battle.enemy.name;
+        document.getElementById("vsEnemyTitle").textContent = state.battle.enemy.title || "競技對手";
+        document.getElementById("vsEnemyQuote").textContent = state.battle.enemy.quote ? ("「" + state.battle.enemy.quote + "」") : "";
+
+
+        state.phase = "battle";
+        appEl.classList.remove("phase-shop");
+        appEl.classList.add("phase-battle");
+        resizeCanvas();
+        updateBattleHud(0.016);
+
+
+        var vsOv = document.getElementById("vsOverlay");
+        vsOv.classList.add("show");
+        setTimeout(function () {
+          vsOv.classList.remove("show");
+          state.battlePaused = false;
+          document.getElementById("btnPauseBattle").textContent = "⏸ 暫停";
+        }, 650);
+      }
+
+
+      function finishBattleAndShowModal() {
+        if (state.fusionAnimating) return;
+        state.fusionAnimating = true;
+        var b = state.battle;
+        var res = {
+          winner: b.winner,
+          duration: b.time,
+          playerHp: b.player.hp,
+          enemyHp: b.enemy.hp,
+          goldEarned: b.goldEarned.player,
+          playerDamage: b.stats.player.damage,
+          playerBlock: b.stats.player.block,
+          playerHeal: b.stats.player.heal,
+          maxHit: b.stats.player.maxHit,
+          playerItemStats: ENG.getBattleItemStats(b, "player")
+        };
+        state.ghostPool = ENG.pushGhostToPool(state.ghostPool, ENG.createGhostSnapshot(state.run, db));
+        var post = ENG.resolveRoundAfterBattle(state.run, db, res);
+        state.lastBattleResult = res;
+        state.lastPostRound = post;
+        if (state.run.wins > (state.meta.bestWins || 0)) state.meta.bestWins = state.run.wins;
+        saveGame();
+
+
+        if (post.won) sfx.playFanfare();
+        else sfx.playError();
+
+
+        if (post.fused && post.fused.length > 0) {
+          sfx.playForge();
+          hitstop.trigger(35);
+          shake.add(6, 0.25);
+          var bl = state.battleLayout;
+          for (var fi = 0; fi < post.fused.length; fi++) {
+            var fxX = bl.pOx + (post.fused[fi].x + 0.5) * bl.cell;
+            var fxY = bl.pOy + (post.fused[fi].y + 0.5) * bl.cell;
+            vfx.spawnSpriteFx({ x: fxX, y: fxY, keys: ["fusion_burst"], size: 110, life: 0.65, glow: "#ffe066" });
+            vfx.spawnBurst({ x: fxX, y: fxY, count: 24, color: "#ffd84d" });
+            vfx.spawnFloater({ x: fxX, y: fxY - 22, text: "✨ 鍛造融合：" + post.fused[fi].outputName, color: "#ffe787", crit: true });
+          }
+        }
+
+
+        document.getElementById("resTitle").textContent = post.completedCampaign ? "🏆 18 勝傳奇通關！" : (post.gameOver ? "💀 冒險結束" : (post.won ? "⚔️ 對決勝利！" : "🛡️ 惜敗一局"));
+        document.getElementById("resSubtitle").textContent = "戰鬥耗時 " + res.duration.toFixed(1) + " 秒 ｜ 剩餘生命 " + res.playerHp;
+
+
+        var fShow = document.getElementById("fusionShowcase");
+        if (post.fused && post.fused.length > 0) {
+          fShow.style.display = "flex";
+          fShow.innerHTML = "<div style='font-weight:900;color:#8c4e0a;'>✨ 戰後合成融合成功！</div>";
+          for (var f = 0; f < post.fused.length; f++) {
+            var fb = document.createElement("div");
+            fb.className = "fusion-badge-item";
+            var fim = document.createElement("img");
+            setImgSrc(fim, "sprites", getItemSpriteKey(post.fused[f].outputId), "ic_sword");
+            fb.appendChild(fim);
+            var fsp = document.createElement("span");
+            fsp.textContent = post.fused[f].outputName;
+            fb.appendChild(fsp);
+            fShow.appendChild(fb);
+          }
+        } else {
+          fShow.style.display = "none";
+        }
+
+
+        var chart = document.getElementById("statsChart");
+        chart.innerHTML = "";
+        var rows = res.playerItemStats.slice(0, 7);
+        var maxScore = 1;
+        var i;
+        for (i = 0; i < rows.length; i++) {
+          if (rows[i].score > maxScore) maxScore = rows[i].score;
+        }
+        for (i = 0; i < rows.length; i++) {
+          var row = rows[i];
+          var el = document.createElement("div");
+          el.className = "stat-bar-row";
+          var lb = document.createElement("div");
+          lb.className = "stat-bar-label";
+          var im = document.createElement("img");
+          setImgSrc(im, "sprites", getItemSpriteKey(row.itemId), "ic_sword");
+          lb.appendChild(im);
+          var nm = document.createElement("span");
+          nm.textContent = row.name;
+          lb.appendChild(nm);
+
+
+          var trk = document.createElement("div");
+          trk.className = "stat-bar-track";
+          var dPct = (row.totalDamage / maxScore) * 100;
+          var bPct = (row.totalBlock / maxScore) * 100;
+          var hPct = (row.totalHeal / maxScore) * 100;
+          var pPct = ((row.totalPoison * 2) / maxScore) * 100;
+          trk.innerHTML = "<div class='bar-seg-dmg' style='width:" + dPct.toFixed(1) + "%'></div>" +
+            "<div class='bar-seg-blk' style='width:" + bPct.toFixed(1) + "%'></div>" +
+            "<div class='bar-seg-heal' style='width:" + hPct.toFixed(1) + "%'></div>" +
+            "<div class='bar-seg-psn' style='width:" + pPct.toFixed(1) + "%'></div>";
+
+
+          var nums = document.createElement("div");
+          nums.className = "stat-bar-nums";
+          var parts = [];
+          if (row.totalDamage > 0) parts.push("⚔️" + row.totalDamage);
+          if (row.totalBlock > 0) parts.push("🛡️" + row.totalBlock);
+          if (row.totalHeal > 0) parts.push("💚" + row.totalHeal);
+          if (row.totalPoison > 0) parts.push("☠️" + row.totalPoison);
+          nums.textContent = parts.length ? parts.join(" ") : ("觸發 " + row.triggerCount + " 次");
+
+
+          el.appendChild(lb);
+          el.appendChild(trk);
+          el.appendChild(nums);
+          chart.appendChild(el);
+        }
+
+
+        var btnEndless = document.getElementById("btnEndless");
+        var btnNext = document.getElementById("btnNextRound");
+        if (post.completedCampaign) {
+          btnEndless.style.display = "inline-flex";
+          btnNext.textContent = "開啟新局";
+        } else if (post.gameOver) {
+          btnEndless.style.display = "none";
+          btnNext.textContent = "重新挑戰";
+        } else {
+          btnEndless.style.display = "none";
+          btnNext.textContent = "進入第 " + state.run.round + " 回合商店";
+        }
+
+
+        setTimeout(function () {
+          document.getElementById("resultModal").classList.add("show");
+        }, post.fused && post.fused.length > 0 ? 700 : 320);
+      }
+
+
+      function returnToShopAfterResult() {
+        document.getElementById("resultModal").classList.remove("show");
+        document.getElementById("fatigueVignette").classList.remove("active");
+        var post = state.lastPostRound;
+        state.battle = null;
+        state.fusionAnimating = false;
+        if (post && (post.gameOver || post.completedCampaign)) {
+          openClassModal();
+          return;
+        }
+        state.phase = "shop";
+        appEl.classList.remove("phase-battle");
+        appEl.classList.add("phase-shop");
+        resizeCanvas();
+        refreshShopUi();
+        if (state.run.subclassPending) openSubclassModal();
+        else if (Array.isArray(state.run.skillBadgePending) && state.run.skillBadgePending.length > 0) openBadgeModal();
+      }
+
+
+      /* Modals */
+      function openClassModal() {
+        var grid = document.getElementById("classGrid");
+        grid.innerHTML = "";
+        for (var i = 0; i < db.classes.length; i++) {
+          (function (cls) {
+            var card = document.createElement("div");
+            card.className = "choice-card";
+            var im = document.createElement("img");
+            setImgSrc(im, "sprites", "hero_" + cls.id, "hero_ranger");
+            var h = document.createElement("h3");
+            h.textContent = cls.name + "・" + (cls.title || "");
+            var p = document.createElement("p");
+            p.textContent = "生命 " + cls.baseHp + " ｜ 初始金幣 " + cls.baseGold + " — " + (cls.desc || "");
+            card.appendChild(im);
+            card.appendChild(h);
+            card.appendChild(p);
+            card.addEventListener("click", function () {
+              sfx.unlock();
+              sfx.playConfirm();
+              var sz = preferredGridSize();
+              state.run = ENG.createRun(db, { classId: cls.id, gridCols: sz.cols, gridRows: sz.rows });
+              state.meta.runsPlayed = (state.meta.runsPlayed || 0) + 1;
+              state.phase = "shop";
+              state.selectedUid = null;
+              state.previewOfferUid = null;
+              appEl.classList.remove("phase-battle");
+              appEl.classList.add("phase-shop");
+              document.getElementById("classModal").classList.remove("show");
+              resizeCanvas();
+              refreshShopUi();
+              saveGame();
+            });
+            grid.appendChild(card);
+          })(db.classes[i]);
+        }
+        document.getElementById("classModal").classList.add("show");
+      }
+
+
+      function openBadgeModal() {
+        var pending = state.run && state.run.skillBadgePending;
+        if (!Array.isArray(pending) || pending.length === 0) return;
+        var grid = document.getElementById("badgeGrid");
+        grid.innerHTML = "";
+        for (var i = 0; i < pending.length; i++) {
+          (function (bid) {
+            var b = db.skillBadgeById[bid];
+            if (!b) return;
+            var card = document.createElement("div");
+            card.className = "choice-card";
+            card.style.borderColor = b.accent || "#d4962a";
+            var im = document.createElement("img");
+            setImgSrc(im, "sprites", b.iconKey, "ic_relic");
+            var h = document.createElement("h3");
+            h.textContent = b.name;
+            var p = document.createElement("p");
+            p.textContent = b.desc;
+            card.appendChild(im);
+            card.appendChild(h);
+            card.appendChild(p);
+            card.addEventListener("click", function () {
+              sfx.unlock();
+              sfx.playForge();
+              ENG.chooseSkillBadge(state.run, db, bid);
+              document.getElementById("badgeModal").classList.remove("show");
+              showToast("已裝備流派徽章：" + b.name);
+              refreshShopUi();
+              saveGame();
+            });
+            grid.appendChild(card);
+          })(pending[i]);
+        }
+        document.getElementById("badgeModal").classList.add("show");
+      }
+
+
+      function openSubclassModal() {
+        var cls = db.classById[state.run.classId];
+        if (!cls || !Array.isArray(cls.subclasses)) return;
+        var grid = document.getElementById("subclassGrid");
+        grid.innerHTML = "";
+        for (var i = 0; i < cls.subclasses.length; i++) {
+          (function (sid) {
+            var sub = db.subclassById[sid];
+            if (!sub) return;
+            var card = document.createElement("div");
+            card.className = "choice-card";
+            var im = document.createElement("img");
+            var badgeKey = db.subclassBadges && db.subclassBadges[sid] ? db.subclassBadges[sid] : "ic_relic";
+            setImgSrc(im, "sprites", badgeKey, "ic_relic");
+            var h = document.createElement("h3");
+            h.textContent = sub.name;
+            var p = document.createElement("p");
+            p.textContent = sub.desc || "";
+            card.appendChild(im);
+            card.appendChild(h);
+            card.appendChild(p);
+            card.addEventListener("click", function () {
+              sfx.unlock();
+              sfx.playFanfare();
+              ENG.chooseSubclass(state.run, db, sid);
+              document.getElementById("subclassModal").classList.remove("show");
+              showToast("轉職成功：" + sub.name + "！專屬遺物已放入行囊");
+              refreshShopUi();
+              saveGame();
+              if (Array.isArray(state.run.skillBadgePending) && state.run.skillBadgePending.length > 0) openBadgeModal();
+            });
+            grid.appendChild(card);
+          })(cls.subclasses[i]);
+        }
+        document.getElementById("subclassModal").classList.add("show");
+      }
+
+
+      function renderRecipeModal() {
+        var listEl = document.getElementById("recipeList");
+        listEl.innerHTML = "";
+        var owned = getOwnedItemIds();
+        for (var i = 0; i < db.recipes.length; i++) {
+          var rc = db.recipes[i];
+          if (!rc.inputs || rc.inputs.length !== 2) continue;
+          var aDef = db.itemById[rc.inputs[0]];
+          var bDef = db.itemById[rc.inputs[1]];
+          var oDef = db.itemById[rc.output];
+          if (!aDef || !bDef || !oDef) continue;
+          var hasA = Boolean(owned[aDef.id]);
+          var hasB = Boolean(owned[bDef.id]);
+          var both = hasA && hasB;
+          var any = hasA || hasB;
+          if (state.recipeFilter === "owned" && !any) continue;
+          if (state.recipeFilter === "ready" && !both) continue;
+
+
+          var row = document.createElement("div");
+          row.className = "recipe-row" + (both ? " ready" : (any ? " partial" : ""));
+          var pA = document.createElement("div");
+          pA.className = "recipe-part" + (hasA ? " owned" : "");
+          var iA = document.createElement("img");
+          setImgSrc(iA, "sprites", getItemSpriteKey(aDef.id), "ic_sword");
+          pA.appendChild(iA);
+          pA.appendChild(document.createTextNode(aDef.name));
+
+
+          var pB = document.createElement("div");
+          pB.className = "recipe-part" + (hasB ? " owned" : "");
+          var iB = document.createElement("img");
+          setImgSrc(iB, "sprites", getItemSpriteKey(bDef.id), "ic_sword");
+          pB.appendChild(iB);
+          pB.appendChild(document.createTextNode(bDef.name));
+
+
+          var pO = document.createElement("div");
+          pO.className = "recipe-part";
+          pO.style.marginLeft = "auto";
+          pO.style.color = "#8c4e0a";
+          var iO = document.createElement("img");
+          setImgSrc(iO, "sprites", getItemSpriteKey(oDef.id), "ic_sword");
+          pO.appendChild(iO);
+          pO.appendChild(document.createTextNode(oDef.name));
+
+
+          row.appendChild(pA);
+          row.appendChild(document.createTextNode(" + "));
+          row.appendChild(pB);
+          row.appendChild(document.createTextNode(" → "));
+          row.appendChild(pO);
+          listEl.appendChild(row);
+        }
+        if (!listEl.children.length) {
+          listEl.innerHTML = "<div style='color:#7a5534;padding:12px;'>目前背包中沒有符合此篩選條件的配方。</div>";
+        }
+      }
+
+
+      /* Pointer Drag & Drop + Two-Finger Rotate + Auto-Swap + Storage Drag + Bag Move */
+      function getCanvasPoint(ev) {
+        var rect = canvas.getBoundingClientRect();
+        return {
+          x: ev.clientX - rect.left,
+          y: ev.clientY - rect.top,
+          clientX: ev.clientX,
+          clientY: ev.clientY,
+          isTouch: ev.pointerType === "touch"
+        };
+      }
+
+
+      function tryAutoSwapOrDrop(d, gx, gy) {
+        if (ENG.canPlaceItem(state.run.board, db, d.itemId, gx, gy, d.rot, d.uid)) {
+          ENG.pushUndoSnapshot(state.run);
+          ENG.placeItem(state.run, db, d.itemId, gx, gy, d.rot, d.uid);
+          return true;
+        }
+        var def = db.itemById[d.itemId];
+        if (!def) return false;
+        var occ = ENG.buildBoardOccupancy(state.run.board, db);
+        var cells = ENG.rotateCells(def.shape, d.rot);
+        var colliders = Object.create(null);
+        var colliderList = [];
+        for (var i = 0; i < cells.length; i++) {
+          var cx = gx + cells[i][0];
+          var cy = gy + cells[i][1];
+          if (cx < 0 || cx >= state.run.board.cols || cy < 0 || cy >= state.run.board.rows) return false;
+          if (!occ.unlocked[cy][cx]) return false;
+          var hit = occ.itemAt[cy][cx];
+          if (hit && hit.uid !== d.uid && !colliders[hit.uid]) {
+            colliders[hit.uid] = true;
+            colliderList.push(hit);
+          }
+        }
+        if (colliderList.length !== 1) return false;
+        var col = colliderList[0];
+        ENG.pushUndoSnapshot(state.run);
+        ENG.removeItemFromBoard(state.run, col.uid);
+        if (!ENG.canPlaceItem(state.run.board, db, d.itemId, gx, gy, d.rot, d.uid)) {
+          ENG.undoLastAction(state.run);
+          return false;
+        }
+        ENG.placeItem(state.run, db, d.itemId, gx, gy, d.rot, d.uid);
+        var swapped = ENG.placeItem(state.run, db, col.itemId, d.origX, d.origY, col.rot, col.uid, col.sockets) || ENG.autoPlaceItem(state.run, db, col.itemId, col.uid, col.sockets);
+        if (!swapped) {
+          state.run.board.storage.push({ uid: col.uid, kind: "item", itemId: col.itemId, sockets: col.sockets || [] });
+          showToast("已將碰撞裝備暫移至暫存箱");
+        }
+        return true;
+      }
+
+
+      canvas.addEventListener("pointerdown", function (ev) {
+        sfx.unlock();
+        if (state.phase === "battle" && state.battle) {
+          var bPt = getCanvasPoint(ev);
+          var bL = state.battleLayout;
+          var checkSide = function (side, brd, ox, oy) {
+            var gx = Math.floor((bPt.x - ox) / bL.cell);
+            var gy = Math.floor((bPt.y - oy) / bL.cell);
+            if (gx >= 0 && gx < brd.cols && gy >= 0 && gy < brd.rows) {
+              var occ = ENG.buildBoardOccupancy(brd, db);
+              if (occ.itemAt[gy][gx]) return { side: side, uid: occ.itemAt[gy][gx].uid };
+            }
+            return null;
+          };
+          var hitB = checkSide("player", state.battle.player.board, bL.pOx, bL.pOy) || checkSide("enemy", state.battle.enemy.board, bL.eOx, bL.eOy);
+          state.inspectedBattleItem = hitB;
+          renderBattleInspector();
+          if (hitB) sfx.playClick();
+          return;
+        }
+
+
+        if (state.phase !== "shop" || !state.run) return;
+
+
+        if (state.drag) {
+          state.drag.rot = (state.drag.rot + 1) % 4;
+          sfx.playClick();
+          return;
+        }
+
+
+        state.previewOfferUid = null;
+        var pt = getCanvasPoint(ev);
+        var bl = state.boardLayout;
+        var gx = Math.floor((pt.x - bl.ox) / bl.cell);
+        var gy = Math.floor((pt.y - bl.oy) / bl.cell);
+        if (gx < 0 || gx >= bl.cols || gy < 0 || gy >= bl.rows) {
+          state.selectedUid = null;
+          renderShopPanel();
+          renderSelectedBar();
+          return;
+        }
+        var occ = ENG.buildBoardOccupancy(state.run.board, db);
+
+
+        if (state.bagMode) {
+          var bg = occ.bagAt[gy][gx];
+          if (!bg) return;
+          canvas.setPointerCapture(ev.pointerId);
+          state.drag = {
+            kind: "bag",
+            uid: bg.uid,
+            bagId: bg.bagId,
+            origX: bg.x,
+            origY: bg.y,
+            rot: bg.rot || 0,
+            px: pt.x,
+            py: pt.y - (pt.isTouch ? 48 : 0),
+            clientX: pt.clientX,
+            clientY: pt.clientY,
+            isTouch: pt.isTouch,
+            moved: false
+          };
+          sfx.playClick();
+          return;
+        }
+
+
+        var hit = occ.itemAt[gy][gx];
+        if (!hit) {
+          state.selectedUid = null;
+          renderShopPanel();
+          renderSelectedBar();
+          return;
+        }
+        canvas.setPointerCapture(ev.pointerId);
+        state.selectedUid = hit.uid;
+        state.selectedFromStorage = false;
+        state.drag = {
+          kind: "item",
+          uid: hit.uid,
+          itemId: hit.itemId,
+          origX: hit.x,
+          origY: hit.y,
+          origRot: hit.rot || 0,
+          rot: hit.rot || 0,
+          px: pt.x,
+          py: pt.y - (pt.isTouch ? 48 : 0),
+          clientX: pt.clientX,
+          clientY: pt.clientY,
+          isTouch: pt.isTouch,
+          moved: false
+        };
+        sfx.playClick();
+        renderShopPanel();
+        renderSelectedBar();
+      });
+
+
+      window.addEventListener("pointermove", function (ev) {
+        if (!state.drag) return;
+        var pt = getCanvasPoint(ev);
+        if (state.drag.fromStorage && !state.drag.moved) {
+          if (Math.hypot(ev.clientX - state.drag.startX, ev.clientY - state.drag.startY) < 8) return;
+        }
+        state.drag.px = pt.x;
+        state.drag.py = pt.y - (pt.isTouch ? 48 : 0);
+        state.drag.clientX = pt.clientX;
+        state.drag.clientY = pt.clientY;
+        state.drag.moved = true;
+
+
+        var mimicRect = document.getElementById("mimicChest").getBoundingClientRect();
+        var overMimic = pt.clientX >= mimicRect.left && pt.clientX <= mimicRect.right && pt.clientY >= mimicRect.top && pt.clientY <= mimicRect.bottom;
+        document.getElementById("mimicChest").classList.toggle("drag-over", overMimic);
+      });
+
+
+      window.addEventListener("pointerup", function (ev) {
+        if (!state.drag || !state.run) return;
+        var d = state.drag;
+        state.drag = null;
+        document.getElementById("mimicChest").classList.remove("drag-over");
+
+
+        if (d.fromStorage && !d.moved) {
+          if (state.selectedUid === d.uid) {
+            ENG.pushUndoSnapshot(state.run);
+            var idx = state.run.board.storage.indexOf(d.storageInst);
+            var placed = d.kind === "bag" ? ENG.autoPlaceBag(state.run, db, d.bagId) : ENG.autoPlaceItem(state.run, db, d.itemId, null, d.storageInst.sockets);
+            if (placed) {
+              if (idx >= 0) state.run.board.storage.splice(idx, 1);
+              state.selectedUid = placed.uid;
+              state.selectedFromStorage = false;
+              sfx.playConfirm();
+              refreshShopUi();
+              saveGame();
             } else {
-              showToast("原地空間不足，已旋轉朝向，請點選空位放置");
+              ENG.undoLastAction(state.run);
+              sfx.playError();
+              showToast("背包目前放不下，請先整理或擴充袋子");
+            }
+          } else {
+            sfx.playClick();
+            renderShopPanel();
+            renderSelectedBar();
+          }
+          return;
+        }
+
+
+        var mimicRect = document.getElementById("mimicChest").getBoundingClientRect();
+        if (d.moved && d.clientX >= mimicRect.left && d.clientX <= mimicRect.right && d.clientY >= mimicRect.top && d.clientY <= mimicRect.bottom) {
+          ENG.pushUndoSnapshot(state.run);
+          var earned = ENG.sellItem(state.run, db, d.uid, Boolean(d.fromStorage));
+          if (earned > 0) {
+            sfx.playCoin(3);
+            state.selectedUid = null;
+            showToast("賣出獲得 🪙" + earned);
+            refreshShopUi();
+            saveGame();
+          }
+          return;
+        }
+
+
+        if (!d.moved) return;
+        var bl = state.boardLayout;
+        var gx = Math.floor((d.px - bl.ox) / bl.cell);
+        var gy = Math.floor((d.py - bl.oy) / bl.cell);
+
+
+        if (d.kind === "bag") {
+          if (ENG.canPlaceBag(state.run.board, db, d.bagId, gx, gy, d.rot, d.fromStorage ? null : d.uid)) {
+            ENG.pushUndoSnapshot(state.run);
+            if (d.fromStorage) {
+              var sIdx = state.run.board.storage.indexOf(d.storageInst);
+              if (sIdx >= 0) state.run.board.storage.splice(sIdx, 1);
+              ENG.placeBag(state.run, db, d.bagId, gx, gy, d.rot);
+            } else {
+              ENG.placeBag(state.run, db, d.bagId, gx, gy, d.rot, d.uid);
+            }
+            sfx.playConfirm();
+            refreshShopUi();
+            saveGame();
+          } else {
+            sfx.playError();
+            showToast("袋子須緊鄰現有袋子且不可重疊");
+          }
+          return;
+        }
+
+
+        var draggedDef = db.itemById[d.itemId];
+        if (draggedDef && draggedDef.category === "gem" && gx >= 0 && gx < bl.cols && gy >= 0 && gy < bl.rows) {
+          var occ = ENG.buildBoardOccupancy(state.run.board, db);
+          var targetItem = occ.itemAt[gy][gx];
+          if (targetItem && targetItem.uid !== d.uid) {
+            ENG.pushUndoSnapshot(state.run);
+            var sockRes = ENG.socketGem(state.run, db, d.uid, targetItem.uid);
+            if (sockRes.ok) {
+              sfx.playForge();
+              state.selectedUid = targetItem.uid;
+              getSpring(targetItem.uid).impulse(5.0);
+              vfx.spawnBurst({ x: bl.ox + (gx + 0.5) * bl.cell, y: bl.oy + (gy + 0.5) * bl.cell, count: 16, color: "#ffd84d" });
+              showToast("💎 已鑲嵌 " + draggedDef.name + "！");
+              refreshShopUi();
+              saveGame();
+              return;
+            } else {
+              ENG.undoLastAction(state.run);
             }
           }
         }
-        playTone(580, 0.05, "sine", 0.06);
-        saveNow();
-      };
-      document.getElementById("btnSell").onclick = function () {
-        if (!SEL || !RUN || PHASE !== "shop") return;
-        var got = E.sellItem(RUN, DB, SEL.uid, SEL.source === "storage");
-        if (got > 0) {
-          showToast("已售出，獲得 " + got + " 🪙");
-          SEL = null;
-          playTone(720, 0.07, "triangle", 0.07);
-          updateHud();
-          renderShop();
-          saveNow();
+
+
+        if (d.fromStorage) {
+          if (ENG.canPlaceItem(state.run.board, db, d.itemId, gx, gy, d.rot)) {
+            ENG.pushUndoSnapshot(state.run);
+            var stI = state.run.board.storage.indexOf(d.storageInst);
+            if (stI >= 0) state.run.board.storage.splice(stI, 1);
+            var np = ENG.placeItem(state.run, db, d.itemId, gx, gy, d.rot, null, d.storageInst.sockets);
+            state.selectedUid = np ? np.uid : null;
+            state.selectedFromStorage = false;
+            sfx.playConfirm();
+            if (np) getSpring(np.uid).impulse(3.8);
+            refreshShopUi();
+            saveGame();
+          } else {
+            sfx.playError();
+          }
+          return;
         }
-      };
+
+
+        if (tryAutoSwapOrDrop(d, gx, gy)) {
+          sfx.playConfirm();
+          getSpring(d.uid).impulse(3.5);
+          refreshShopUi();
+          saveGame();
+        } else {
+          sfx.playError();
+        }
+      });
+
+
+      /* Button Wiring */
+      document.getElementById("btnBagMode").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop") return;
+        sfx.unlock();
+        sfx.playClick();
+        state.bagMode = !state.bagMode;
+        this.classList.toggle("btn-active-mode", state.bagMode);
+        this.textContent = state.bagMode ? "🎒 完成移袋" : "🎒 移袋";
+        renderSelectedBar();
+      });
+
+
+      document.getElementById("btnStashAll").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop" || state.run.board.items.length === 0) return;
+        sfx.unlock();
+        ENG.pushUndoSnapshot(state.run);
+        var moved = ENG.stashAllItems(state.run);
+        sfx.playConfirm();
+        state.selectedUid = null;
+        showToast("已將 " + moved + " 件裝備收入暫存箱（可隨時復原）");
+        refreshShopUi();
+        saveGame();
+      });
+
+
+      document.getElementById("btnReroll").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop") return;
+        sfx.unlock();
+        var btn = this;
+        btn.classList.add("pulling");
+        setTimeout(function () { btn.classList.remove("pulling"); }, 160);
+        ENG.pushUndoSnapshot(state.run);
+        var ok = ENG.rerollShop(state.run, db, ENG.createRng(Date.now() % 1000000));
+        if (!ok) {
+          ENG.undoLastAction(state.run);
+          sfx.playError();
+          showToast("金幣不足，無法重抽");
+          return;
+        }
+        state.previewOfferUid = null;
+        sfx.playClick();
+        refreshShopUi();
+        saveGame();
+      });
+
+
+      document.getElementById("btnRotate").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop") return;
+        sfx.unlock();
+        if (state.drag) {
+          state.drag.rot = (state.drag.rot + 1) % 4;
+          sfx.playClick();
+          return;
+        }
+        var rec = getSelectedRecord();
+        if (!rec || rec.loc !== "board") {
+          showToast("請先點選背包中的裝備");
+          return;
+        }
+        var nextRot = ((rec.inst.rot || 0) + 1) % 4;
+        if (ENG.canPlaceItem(state.run.board, db, rec.inst.itemId, rec.inst.x, rec.inst.y, nextRot, rec.inst.uid)) {
+          ENG.pushUndoSnapshot(state.run);
+          ENG.placeItem(state.run, db, rec.inst.itemId, rec.inst.x, rec.inst.y, nextRot, rec.inst.uid);
+          sfx.playClick();
+          getSpring(rec.inst.uid).impulse(3.0);
+          refreshShopUi();
+          saveGame();
+        } else {
+          sfx.playError();
+          showToast("周圍空間不足，無法原地旋轉");
+        }
+      });
+
+
+      document.getElementById("btnUndo").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop") return;
+        sfx.unlock();
+        var res = ENG.undoLastAction(state.run);
+        if (res.ok) {
+          sfx.playClick();
+          state.selectedUid = null;
+          refreshShopUi();
+          saveGame();
+        }
+      });
+
+
+      document.getElementById("mimicChest").addEventListener("click", function () {
+        if (!state.run || state.phase !== "shop") return;
+        sfx.unlock();
+        var rec = getSelectedRecord();
+        if (!rec) {
+          showToast("請先選中裝備，或直接拖曳到寶箱怪身上賣出");
+          return;
+        }
+        ENG.pushUndoSnapshot(state.run);
+        var earned = ENG.sellItem(state.run, db, rec.inst.uid, rec.loc === "storage");
+        if (earned > 0) {
+          sfx.playCoin(2);
+          state.selectedUid = null;
+          showToast("賣出獲得 🪙" + earned);
+          refreshShopUi();
+          saveGame();
+        }
+      });
+
+
+      document.getElementById("btnRecipes").addEventListener("click", function () {
+        sfx.unlock();
+        sfx.playClick();
+        renderRecipeModal();
+        document.getElementById("recipeModal").classList.add("show");
+      });
+      document.getElementById("btnCloseRecipe").addEventListener("click", function () {
+        document.getElementById("recipeModal").classList.remove("show");
+      });
+      document.getElementById("btnCloseInsp").addEventListener("click", function () {
+        state.inspectedBattleItem = null;
+        document.getElementById("battleInspector").classList.remove("show");
+      });
+      var rTabs = document.querySelectorAll(".recipe-tab");
+      for (var rtIdx = 0; rtIdx < rTabs.length; rtIdx++) {
+        rTabs[rtIdx].addEventListener("click", function () {
+          for (var j = 0; j < rTabs.length; j++) rTabs[j].classList.remove("active");
+          this.classList.add("active");
+          state.recipeFilter = this.getAttribute("data-filter") || "all";
+          renderRecipeModal();
+        });
+      }
+
+
+      document.getElementById("btnStartBattle").addEventListener("click", startBattlePhase);
+      document.getElementById("btnNextRound").addEventListener("click", returnToShopAfterResult);
+      document.getElementById("btnEndless").addEventListener("click", function () {
+        sfx.unlock();
+        sfx.playConfirm();
+        ENG.enterEndlessMode(state.run, db);
+        state.lastPostRound = null;
+        returnToShopAfterResult();
+        saveGame();
+      });
+
+
+      var spdBtns = document.querySelectorAll(".speed-btn");
+      for (var sbIdx = 0; sbIdx < spdBtns.length; sbIdx++) {
+        spdBtns[sbIdx].addEventListener("click", function () {
+          sfx.unlock();
+          sfx.playClick();
+          state.battleSpeed = parseFloat(this.getAttribute("data-spd")) || 1;
+          for (var j = 0; j < spdBtns.length; j++) spdBtns[j].classList.remove("active");
+          this.classList.add("active");
+        });
+      }
+      document.getElementById("btnPauseBattle").addEventListener("click", function () {
+        sfx.unlock();
+        sfx.playClick();
+        state.battlePaused = !state.battlePaused;
+        this.textContent = state.battlePaused ? "▶ 繼續" : "⏸ 暫停";
+      });
+
+
+      document.getElementById("btnMute").addEventListener("click", function () {
+        state.muted = !state.muted;
+        sfx.setMuted(state.muted);
+        this.textContent = state.muted ? "🔇" : "🔊";
+      });
+      document.getElementById("btnNewRun").addEventListener("click", function () {
+        sfx.unlock();
+        sfx.playClick();
+        openClassModal();
+      });
+
+
+      window.addEventListener("keydown", function (ev) {
+        if ((ev.key === "r" || ev.key === "R") && state.phase === "shop") {
+          document.getElementById("btnRotate").click();
+        } else if ((ev.key === "z" || ev.key === "Z") && (ev.metaKey || ev.ctrlKey) && state.phase === "shop") {
+          ev.preventDefault();
+          document.getElementById("btnUndo").click();
+        }
+      });
+
+
+      /* Main 60fps Render & Simulation Loop */
+      var lastTs = performance.now();
+      function frameLoop(ts) {
+        var rawDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        var effDt = hitstop.step(rawDt);
+        var sh = shake.step(rawDt);
+        var nowSec = ts / 1000;
+
+
+        if (state.phase === "battle" && state.battle && !state.battle.done && !state.battlePaused) {
+          state.battleAccum += effDt * state.battleSpeed;
+          var stepSec = ENG.STEP_MS / 1000;
+          var guard = 0;
+          while (state.battleAccum >= stepSec && !state.battle.done && guard < 12) {
+            state.battleAccum -= stepSec;
+            guard += 1;
+            var evs = ENG.stepBattle(state.battle);
+            for (var i = 0; i < evs.length; i++) spawnBattleVfxForEvent(evs[i]);
+          }
+          updateBattleHud(rawDt);
+          if (state.battle.done) {
+            finishBattleAndShowModal();
+          }
+        }
+
+
+        for (var bIdx = state.starBeams.length - 1; bIdx >= 0; bIdx--) {
+          state.starBeams[bIdx].life -= effDt;
+          if (state.starBeams[bIdx].life <= 0) state.starBeams.splice(bIdx, 1);
+        }
+        vfx.step(effDt);
+        var rect = canvasWrap.getBoundingClientRect();
+        ctx.save();
+        ctx.clearRect(0, 0, rect.width, rect.height);
+        ctx.translate(sh.x, sh.y);
+
+
+        if (assets) {
+          assets.drawBackground(ctx, "main", rect.width, rect.height, 0.24);
+        }
+
+
+        if (state.phase === "shop" && state.run) {
+          var bl = state.boardLayout;
+          drawBoardOnCanvas(state.run.board, bl.ox, bl.oy, bl.cell, nowSec, {
+            selectedUid: state.selectedUid,
+            skipUid: state.drag && state.drag.moved && state.drag.kind === "item" && !state.drag.fromStorage ? state.drag.uid : null,
+            skipBagUid: state.drag && state.drag.moved && state.drag.kind === "bag" && !state.drag.fromStorage ? state.drag.uid : null,
+            showEmptySockets: true
+          });
+          drawStarsAndRopes(state.run.board, bl.ox, bl.oy, bl.cell, nowSec);
+
+
+          if (state.drag && state.drag.moved) {
+            var d = state.drag;
+            var gx = Math.floor((d.px - bl.ox) / bl.cell);
+            var gy = Math.floor((d.py - bl.oy) / bl.cell);
+            if (d.kind === "bag") {
+              var bDef = db.bagById[d.bagId];
+              if (bDef) {
+                var canB = ENG.canPlaceBag(state.run.board, db, d.bagId, gx, gy, d.rot, d.fromStorage ? null : d.uid);
+                var bCells = ENG.rotateCells(bDef.shape, d.rot);
+                for (var bc = 0; bc < bCells.length; bc++) {
+                  ctx.fillStyle = canB ? "rgba(79, 179, 98, 0.42)" : "rgba(217, 65, 46, 0.42)";
+                  ctx.fillRect(bl.ox + (gx + bCells[bc][0]) * bl.cell + 2, bl.oy + (gy + bCells[bc][1]) * bl.cell + 2, bl.cell - 4, bl.cell - 4);
+                }
+              }
+            } else {
+              var dDef = db.itemById[d.itemId];
+              if (dDef) {
+                var canDrop = ENG.canPlaceItem(state.run.board, db, d.itemId, gx, gy, d.rot, d.fromStorage ? null : d.uid);
+                var dCells = ENG.rotateCells(dDef.shape, d.rot);
+                for (var c = 0; c < dCells.length; c++) {
+                  ctx.fillStyle = canDrop ? "rgba(79, 179, 98, 0.35)" : "rgba(217, 65, 46, 0.35)";
+                  ctx.fillRect(bl.ox + (gx + dCells[c][0]) * bl.cell + 2, bl.oy + (gy + dCells[c][1]) * bl.cell + 2, bl.cell - 4, bl.cell - 4);
+                }
+                if (assets) {
+                  assets.drawSprite(ctx, getItemSpriteKey(d.itemId), d.px, d.py, bl.cell * 1.05, { alpha: 0.9, glow: canDrop ? "#74e888" : "#ff6b57" });
+                }
+              }
+            }
+          }
+        } else if (state.phase === "battle" && state.battle) {
+          var bLayout = state.battleLayout;
+          drawBoardOnCanvas(state.battle.player.board, bLayout.pOx, bLayout.pOy, bLayout.cell, state.battle.time, {
+            runtimeByUid: state.battle.player.itemByUid
+          });
+          drawBoardOnCanvas(state.battle.enemy.board, bLayout.eOx, bLayout.eOy, bLayout.cell, state.battle.time, {
+            runtimeByUid: state.battle.enemy.itemByUid
+          });
+
+
+          for (var sb = 0; sb < state.starBeams.length; sb++) {
+            var bm = state.starBeams[sb];
+            var alpha = Math.max(0, bm.life / bm.maxLife);
+            ctx.save();
+            ctx.strokeStyle = "rgba(255, 224, 96, " + (alpha * 0.9) + ")";
+            ctx.lineWidth = 4 * alpha;
+            ctx.shadowColor = "#ffba26";
+            ctx.shadowBlur = 12;
+            ctx.beginPath();
+            ctx.moveTo(bm.x1, bm.y1);
+            ctx.lineTo(bm.x2, bm.y2);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(138, 96, 54, 0.35)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(bLayout.w / 2, 16);
+          ctx.lineTo(bLayout.w / 2, bLayout.h - 16);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+
+        vfx.draw(ctx, assets);
+        ctx.restore();
+        requestAnimationFrame(frameLoop);
+      }
+
+
+      /* Bootstrap */
+      if (BRIDGE && typeof BRIDGE.renderBackButton === "function") {
+        BRIDGE.renderBackButton({ gameId: "backpack", getState: getSaveState, mountTo: "#topBarLeft" });
+      }
+      if (BRIDGE && typeof BRIDGE.bindAutoSave === "function") {
+        BRIDGE.bindAutoSave("backpack", getSaveState);
+      }
+
+
+      function initAfterAssets() {
+        setImgSrc(document.getElementById("shopkeeperImg"), "sprites", "npc_shopkeeper", "hero_alchemist");
+        setImgSrc(document.getElementById("shopSignImg"), "sprites", "ui_shop_sign");
+        setImgSrc(document.getElementById("rerollRopeImg"), "vfx", "reroll_rope");
+        setImgSrc(document.getElementById("mimicImg"), "vfx", "mimic_chest");
+        setImgSrc(document.getElementById("fatigueSkullImg"), "vfx", "fatigue_skull");
+        setImgSrc(document.getElementById("hudTrophyImg"), "vfx", "hud_trophy");
+        setImgSrc(document.getElementById("hudGoldImg"), "vfx", "hud_gold_pouch");
+        setImgSrc(document.getElementById("hudStaminaImg"), "vfx", "hud_stamina");
+        setImgSrc(document.getElementById("hudRecipeImg"), "vfx", "hud_recipe_book");
+        setImgSrc(document.getElementById("selIcon"), "sprites", "ui_workshop_crest");
+
+
+        var hasSave = loadGame();
+        resizeCanvas();
+        if (hasSave && state.run) {
+          refreshShopUi();
+          if (state.run.subclassPending) openSubclassModal();
+          else if (Array.isArray(state.run.skillBadgePending) && state.run.skillBadgePending.length > 0) openBadgeModal();
+        } else {
+          openClassModal();
+        }
+        requestAnimationFrame(frameLoop);
+      }
+
+
       window.addEventListener("resize", resizeCanvas);
-    }
-
-
-    document.addEventListener("DOMContentLoaded", async function () {
-      E = window.BACKPACK_ENGINE;
-      BRIDGE = window.RL_BRIDGE || null;
-      var required = ["classes", "items_a", "items_b", "items_c", "items_d", "meta"];
-      var drained = BRIDGE ? BRIDGE.drainParts("backpack", 1, required) : { accepted: {}, isComplete: false };
-      if (BRIDGE && !drained.isComplete) {
-        BRIDGE.showPackWarningBadge(drained);
+      if (assets && typeof assets.preload === "function") {
+        assets.preload().then(initAfterAssets).catch(initAfterAssets);
+      } else {
+        initAfterAssets();
       }
-      DB = E.mergeDataParts(drained.isComplete ? drained.accepted : null);
-      SAVE = BRIDGE ? BRIDGE.load("backpack", getDefaultSave()) : getDefaultSave();
-      SPEED_MULT = (SAVE.settings && SAVE.settings.speed) || 1;
-      document.getElementById("btnSpeed").textContent = SPEED_MULT + "x";
-      if (BRIDGE) {
-        BRIDGE.renderBackButton({ gameId: "backpack", getState: getStateForSave, hubPath: "../../index.html" });
-        BRIDGE.bindAutoSave("backpack", getStateForSave);
-        BRIDGE.unlockAudio(getAudioCtx);
-      }
-      if (window.RL_ASSETS && typeof window.RL_ASSETS.create === "function") {
-        ASSETS = window.RL_ASSETS.create("backpack");
-        try { await ASSETS.preload(); } catch (e) {}
-      }
-      bindUiEvents();
-      renderTitle();
-      requestAnimationFrame(loop);
     });
-  })();
   </script>
 </body>
 </html>

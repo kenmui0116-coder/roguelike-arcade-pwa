@@ -16,7 +16,7 @@ from pathlib import Path
 from PIL import Image
 
 
-def flood_remove_bg(img: Image.Image, tolerance: int = 34) -> Image.Image:
+def flood_remove_bg(img: Image.Image, tolerance: int = 34, tight: bool = False) -> Image.Image:
     rgba = img.convert("RGBA")
     w, h = rgba.size
     px = rgba.load()
@@ -101,10 +101,12 @@ def flood_remove_bg(img: Image.Image, tolerance: int = 34) -> Image.Image:
                 new_a = max(0, int(a * max(0.0, 1.0 - (spill / 95.0))))
                 px[x, y] = (r, new_g, b, new_a)
 
-    # Tight crop & square center pad with 6% margin
+    # Tight crop & optional square center pad
     bbox = rgba.getbbox()
     if bbox:
         cropped = rgba.crop(bbox)
+        if tight:
+            return cropped
         side = int(max(cropped.width, cropped.height) * 1.12)
         canvas = Image.new("RGBA", (side, side), (0, 0, 0, 0))
         canvas.paste(cropped, ((side - cropped.width) // 2, (side - cropped.height) // 2), cropped)
@@ -122,7 +124,7 @@ def save_webp(img: Image.Image, out_path: Path, max_dim: int, quality: int = 84)
 
 def slice_sheet(src_path: Path, out_dir: Path, rows: int, cols: int, keys: list[str],
                 remove_bg: bool = True, tolerance: int = 34, sprite_size: int = 512,
-                group: str = "sprites", no_pad: bool = False, quality: int = 88) -> dict:
+                group: str = "sprites", no_pad: bool = False, quality: int = 88, tight: bool = False) -> dict:
     sheet = Image.open(src_path).convert("RGBA")
     cw = sheet.width / cols
     ch = sheet.height / rows
@@ -144,7 +146,7 @@ def slice_sheet(src_path: Path, out_dir: Path, rows: int, cols: int, keys: list[
             )
             cell = sheet.crop(box)
             if remove_bg:
-                cell = flood_remove_bg(cell, tolerance=tolerance)
+                cell = flood_remove_bg(cell, tolerance=tolerance, tight=tight)
             rel_file = f"{group}/{key}.webp"
             save_webp(cell, out_dir / rel_file, max_dim=sprite_size, quality=quality)
             entries[key] = rel_file
@@ -163,6 +165,7 @@ def main():
     p_img.add_argument("--max-dim", type=int, default=1920)
     p_img.add_argument("--quality", type=int, default=88)
     p_img.add_argument("--remove-bg", action="store_true")
+    p_img.add_argument("--tight", action="store_true")
     p_img.add_argument("--tolerance", type=int, default=34)
 
     p_sheet = sub.add_parser("sheet", help="Slice uniform grid sprite sheet into WebP sprites")
@@ -176,6 +179,7 @@ def main():
     p_sheet.add_argument("--quality", type=int, default=88)
     p_sheet.add_argument("--keep-bg", action="store_true")
     p_sheet.add_argument("--no-pad", action="store_true")
+    p_sheet.add_argument("--tight", action="store_true")
     p_sheet.add_argument("--tolerance", type=int, default=34)
 
     args = parser.parse_args()
@@ -184,7 +188,7 @@ def main():
     if args.cmd == "image":
         img = Image.open(args.src)
         if args.remove_bg:
-            img = flood_remove_bg(img, tolerance=args.tolerance)
+            img = flood_remove_bg(img, tolerance=args.tolerance, tight=args.tight)
         if args.group == "hub":
             out_path = root / "assets" / "hub" / f"{args.key}.webp"
             save_webp(img, out_path, max_dim=args.max_dim, quality=args.quality)
@@ -206,7 +210,7 @@ def main():
         entries = slice_sheet(
             Path(args.src), game_dir, args.rows, args.cols, keys,
             remove_bg=not args.keep_bg, tolerance=args.tolerance, sprite_size=args.sprite_size,
-            group=args.group, no_pad=args.no_pad, quality=args.quality
+            group=args.group, no_pad=args.no_pad, quality=args.quality, tight=args.tight
         )
         manifest_path = game_dir / "art-manifest.json"
         manifest = json.loads(manifest_path.read_text("utf-8")) if manifest_path.exists() else {"sprites": {}, "backgrounds": {}, "ui": {}, "tiles": {}, "vfx": {}, "frames": {}}

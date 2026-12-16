@@ -1,6 +1,6 @@
 {
-  "hubVersion": "1.0.0",
-  "updatedAt": "2026-12-16T11:45:00Z",
+  "hubVersion": "2.0.0",
+  "updatedAt": "2026-12-16T15:10:00Z",
   "games": [
     {
       "id": "survivor",
@@ -15,7 +15,7 @@
       "cover": "./assets/hub/survivor.webp",
       "path": "./games/survivor/index.html",
       "status": "live_v1",
-      "statusLabel": "正式版 v1.0（已上線）",
+      "statusLabel": "正式版 v1.0（下波升級 v2.0）",
       "steps": "S01–S05",
       "highlights": [
         "不限時長無盡生存衝紀錄",
@@ -36,7 +36,7 @@
       "cover": "./assets/hub/dungeon.webp",
       "path": "./games/dungeon/index.html",
       "status": "live_v1",
-      "statusLabel": "正式版 v1.0（已上線）",
+      "statusLabel": "正式版 v1.0（下波升級 v2.0）",
       "steps": "S06–S09",
       "highlights": [
         "點格自動尋路・遇敵自動停步",
@@ -48,42 +48,42 @@
       "id": "kingdom",
       "order": 3,
       "title": "十二王紀元",
-      "subtitle": "Twelve Crowns",
-      "genre": "九宮格建城・軍團自動戰",
-      "theme": "油彩王座肖像 × 16-bit 像素戰場",
-      "orientationHint": "直屏 / iPad 左右分欄",
+      "subtitle": "Twelve Crowns v2.0",
+      "genre": "5×5 奇觀建城・雙主堡軍團戰",
+      "theme": "古典油彩 12 王 × 16-bit 全貼圖沙盤",
+      "orientationHint": "iPad 橫屏旗艦雙欄",
       "accent": "#fbbf24",
       "accentAlt": "#a855f7",
       "cover": "./assets/hub/kingdom.webp",
       "path": "./games/kingdom/index.html",
       "status": "live_v1",
-      "statusLabel": "正式版 v1.0（已上線）",
-      "steps": "S10–S16",
+      "statusLabel": "iPad 旗艦版 v2.0（已上線）",
+      "steps": "V2-S07–S09",
       "highlights": [
-        "12 位風格迥異國王（84 張專屬卡＋12 主堡技）",
-        "30–45 分鐘深局：36 年戰役＋外交掠奪卡池",
-        "3×3→6×6 擴地・同格升星・鄰格光環聯動"
+        "5×5 可買地奇觀沙盤・12 王 96 張卡（含 12 彩虹奇蹟卡）",
+        "雙主堡像素軍團對決・長按戰場定點發射主堡大招",
+        "偵察多敵王基地・外交燒毀/掠奪・0.7s 鄰格金光強化"
       ]
     },
     {
       "id": "backpack",
       "order": 4,
       "title": "行囊激鬥",
-      "subtitle": "Pocket Brawl",
-      "genre": "背包整理・星位聯動合成",
+      "subtitle": "Pocket Brawl v2.0",
+      "genre": "雙背包對決・星位融合鑲嵌",
       "theme": "吉卜力水彩手繪工坊",
-      "orientationHint": "7×5 黃金網格 / iPad 雙欄",
+      "orientationHint": "iPad 橫屏雙背包競技場",
       "accent": "#34d399",
       "accentAlt": "#38bdf8",
       "cover": "./assets/hub/backpack.webp",
       "path": "./games/backpack/index.html",
       "status": "live_v1",
-      "statusLabel": "正式版 v1.0（已上線）",
-      "steps": "S17–S24",
+      "statusLabel": "iPad 旗艦版 v2.0（已上線）",
+      "steps": "V2-S10–S12",
       "highlights": [
-        "30–45 分鐘深局：18 勝冠軍賽＋第 8 回合轉職",
-        "5 職業・10 子職業・90 件裝備・30 條合成公式",
-        "離線 AI 流派庫＋本地歷史幽靈對手"
+        "左右對稱雙背包即時對決・跨線飛行特效與傷害排行榜",
+        "縫線皮革袋＋藍/金合成光繩・寶石鑲嵌槽・第 3/10 回合技能徽章",
+        "拉繩重抽・寶箱怪售出・復原上一步・24 位具名吉卜力對手"
       ]
     }
   ]
