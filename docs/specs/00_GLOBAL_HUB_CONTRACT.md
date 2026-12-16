@@ -92,12 +92,14 @@
 - 檔頭照抄 `STEP / ATTEMPT / PROTOCOL_REV / TARGET_PATH`，完整代碼夾於 `<<<BEGIN_FILE: path>>>` 與 `<<<END_FILE>>>` 之間（勿在哨兵內加 ``` 反引號）。
 - 嚴禁 `TODO`、`...`（註解省略）、`省略`、`其餘同理`、`同上`、`以此類推`。
 
-## 8. Nano Banana 插畫貼圖與微動畫整合合約（`RL_ASSETS`）
-所有前端渲染頁（`S02`、`S07`、`S11`、`S18`）**不可只畫枯燥純色圓點／方塊**，必須同時支援「Nano Banana 插畫貼圖渲染」與「高質感程序動畫回退」：
-1. **啟動預載**：建立 `const assets = window.RL_ASSETS.create(gameId); assets.preload();`（自動嘗試載入 `../../assets/<gameId>/art-manifest.json`，若尚未生圖則靜默回退，絕不報錯）。
-2. **背景與角色繪製**：
-   - 背景優先呼叫 `assets.drawBackground(ctx, bgKey, w, h, alpha)`；回傳 `false` 時才畫精緻暗紋／漸層背景。
-   - 角色／國王／Boss／怪物／裝備優先呼叫 `assets.drawSprite(ctx, spriteKey, x, y, size, { time, bob: true, breathe: true, flipX, hitFlash, glow })`；回傳 `false` 時才繪製多層發光 Canvas 造型（絕非單色圓點）。
-   - 選擇角色／國王／職業的 UI 卡片若 `assets.get('sprites', id)` 存在，顯示該立繪縮圖。
-3. **必備畫面動感（Game Juice）**：所有 4 隻遊戲必須具備粒子拖尾、擊中閃白、受擊輕微螢幕震動（Screen Shake）、傷害／暴擊彈跳浮字、升級／合成光環脈衝動畫。
+## 8. 全視覺 Nano Banana 插畫貼圖與微動畫整合合約（`RL_ASSETS`）
+四大遊戲各自擁有獨立畫風（1 日系賽博動漫／2 暗黑哥德手繪水墨／3 油彩 12 王＋16-bit 像素戰場／4 歐美水彩繪本工坊），**所有前端渲染頁（`S02`、`S07`、`S11`、`S18`）必須以生圖貼圖作為視覺主體**：
+1. **啟動預載**：建立 `const assets = window.RL_ASSETS.create(gameId); await assets.preload();`（自動讀取 `../../assets/<gameId>/art-manifest.json`，未匯入圖片前靜默回退，絕不報錯）。
+2. **全介面視覺掛載**：
+   - **標題畫面**：優先載入 `assets.getUrl('ui', 'title')` 作為全屏主視覺背景（疊加漸層遮罩確保按鈕可讀）。
+   - **UI 面板與卡片**：優先用 `assets.getUrl('ui', 'panel')` 或 `assets.drawPanel(ctx, 'panel', ...)` 作為 HUD 與選單底紋；角色／國王／職業／武器／裝備卡片透過 `assets.getUrl('sprites', key)` 顯示精靈立繪或手繪圖示。
+   - **戰鬥場景底圖**：優先呼叫 `assets.drawBackground(ctx, 'main', w, h, alpha)`。
+   - **遊戲內所有實體**：角色、機體、敵人、Boss、建築、兵種、祭壇、寶箱、背包裝備優先呼叫 `assets.drawSprite(ctx, key, x, y, size, { time, bob: true, breathe: true, flipX, hitFlash, glow, fallbackKey })` 或 `assets.drawAnimSprite(...)`；只有當貼圖尚未就緒時才繪製與該遊戲畫風一致的多層精細 Canvas 造型（絕不可畫枯燥純色圓點／白方塊）。
+3. **必備動態光效（Canvas 僅作光影與動畫疊加）**：粒子拖尾、擊中閃白、受擊輕微螢幕震動（Screen Shake）、暴擊彈跳浮字、雷射／光環／星位連線發光脈衝。
+
 

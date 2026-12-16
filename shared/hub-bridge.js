@@ -455,6 +455,14 @@
       return images[group + ':' + key] || null;
     }
 
+    function getUrl(group, key) {
+      const map = manifest && manifest[group];
+      if (!map || !map[key]) return null;
+      const entry = map[key];
+      const file = typeof entry === 'string' ? entry : (entry && entry.file);
+      return file ? (base + file) : null;
+    }
+
     function drawBackground(ctx, key, w, h, alpha) {
       const img = get('backgrounds', key);
       if (!img || !ctx) return false;
@@ -468,8 +476,18 @@
       return true;
     }
 
+    function drawPanel(ctx, key, x, y, w, h, alpha) {
+      const img = get('ui', key);
+      if (!img || !ctx) return false;
+      ctx.save();
+      if (typeof alpha === 'number') ctx.globalAlpha = alpha;
+      ctx.drawImage(img, x, y, w, h);
+      ctx.restore();
+      return true;
+    }
+
     function drawSprite(ctx, key, x, y, size, opts) {
-      const img = get('sprites', key);
+      const img = get('sprites', key) || (opts && opts.fallbackKey ? get('sprites', opts.fallbackKey) : null);
       if (!img || !ctx) return false;
       const o = opts || {};
       const t = typeof o.time === 'number' ? o.time : 0;
@@ -499,13 +517,25 @@
       return true;
     }
 
+    function drawAnimSprite(ctx, keys, x, y, size, opts) {
+      const list = Array.isArray(keys) ? keys : [keys];
+      const o = opts || {};
+      const t = typeof o.time === 'number' ? o.time : 0;
+      const fps = o.fps || 4;
+      const idx = list.length > 1 ? Math.floor(t * fps) % list.length : 0;
+      return drawSprite(ctx, list[idx], x, y, size, o);
+    }
+
     return {
       preload,
       get,
+      getUrl,
       has: function (group, key) { return !!get(group, key); },
       isReady: function () { return ready; },
       drawBackground,
+      drawPanel,
       drawSprite,
+      drawAnimSprite,
       getManifest: function () { return manifest; }
     };
   }
