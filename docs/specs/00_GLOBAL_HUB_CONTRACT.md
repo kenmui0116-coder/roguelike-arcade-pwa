@@ -25,7 +25,7 @@
   <!-- 各遊戲對應的 data-*.js，皆加 defer -->
 </head>
 ```
-- 啟動時（`DOMContentLoaded`）呼叫 `window.RL_BRIDGE.drainParts(gameId, schemaVersion, requiredParts)`：
+- 啟動時（`DOMContentLoaded`）呼叫 `window.RL_BRIDGE.drainParts(gameId, schemaVersion, requiredParts)`，其回傳物件為 `{ accepted, rejected, missing, isComplete }`（讀取各包請用 `drainResult.accepted[partName]`）：
   - 若 `isComplete === false`（例如尚未部署內容包或 `schemaVersion` 不符），必須呼叫 `window.RL_BRIDGE.showPackWarningBadge(drainResult)` 顯示「內容包缺失／版本不符（試玩模式）」徽章，並**整包切換為內建 Vertical Slice 測試資料**（不可靜默混用不完整資料）。
 - 左上角必須呼叫 `window.RL_BRIDGE.renderBackButton({ gameId, getState, hubPath: '../../index.html' })` 呈現「← 大廳」鍵。
 - 必須呼叫 `window.RL_BRIDGE.bindAutoSave(gameId, getState)`（自動綁定 `visibilitychange` + `pagehide`）與 `window.RL_BRIDGE.unlockAudio(getAudioCtx)`。

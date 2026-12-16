@@ -1,0 +1,115 @@
+{
+  "gameId": "survivor",
+  "schemaVersion": 1,
+  "triggers": [
+    "onFire",
+    "onHit",
+    "onKill",
+    "onTick",
+    "onDash",
+    "onUltimate",
+    "onLevelUp",
+    "onShrinePick"
+  ],
+  "patterns": [
+    "projectile",
+    "spread",
+    "homing",
+    "orbit",
+    "beam",
+    "chain",
+    "nova",
+    "boomerang",
+    "mine",
+    "drone"
+  ],
+  "effects": {
+    "dealDamage": {
+      "amount": "number[0,1e7]",
+      "scaleStat": "enum"
+    },
+    "applySlow": {
+      "pct": "number[0.05,0.85]",
+      "duration": "number[0.2,15]"
+    },
+    "applyBurn": {
+      "dps": "number[1,5e5]",
+      "duration": "number[0.5,15]"
+    },
+    "applyShock": {
+      "pct": "number[0.05,1]",
+      "duration": "number[0.2,10]"
+    },
+    "applyVuln": {
+      "pct": "number[0.05,2]",
+      "duration": "number[0.5,15]"
+    },
+    "lifesteal": {
+      "pct": "number[0.01,0.5]",
+      "flat": "number[0,500]"
+    },
+    "knockback": {
+      "force": "number[0,800]"
+    },
+    "pierce": {
+      "count": "number[0,50]"
+    },
+    "split": {
+      "count": "number[1,12]",
+      "dmgRatio": "number[0.1,1]"
+    },
+    "buffStat": {
+      "stat": "enum",
+      "pct": "number[-0.9,10]",
+      "flat": "number[-500,5000]"
+    },
+    "curseTradeoff": {
+      "enemySpeedPct": "number[-0.5,3]",
+      "enemyHpPct": "number[-0.5,5]",
+      "enemyDmgPct": "number[-0.5,3]",
+      "playerStat": "enum",
+      "playerPct": "number[-0.9,5]"
+    },
+    "shieldGain": {
+      "amount": "number[1,5000]"
+    },
+    "xpMagnet": {
+      "rangeBonus": "number[10,2000]"
+    },
+    "reviveCharge": {
+      "count": "number[1,3]",
+      "hpPct": "number[0.1,1]"
+    }
+  },
+  "stats": [
+    "maxHp",
+    "atk",
+    "atkSpeed",
+    "critRate",
+    "critDmg",
+    "moveSpeed",
+    "area",
+    "projectileCount",
+    "cdr",
+    "armor",
+    "pickupRange",
+    "xpGain",
+    "regen"
+  ],
+  "quotas": {
+    "mechs": 5,
+    "weapons": 16,
+    "passives": 14,
+    "evolutions": 12,
+    "bosses": 6,
+    "shrines": 12,
+    "metaTalents": 8
+  },
+  "customEffects": [
+    "orbitalLaserSweep",
+    "timeDilationField",
+    "empStunNova",
+    "mirrorClone",
+    "blackHolePull"
+  ]
+}

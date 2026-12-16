@@ -2,13 +2,14 @@
 'use strict';
 
 const CACHE_PREFIX = 'rla-';
-const CACHE_NAME = "rla-35cfeca-2bdcbd0561";
+const CACHE_NAME = "rla-9b38164-6a0fea14c5";
 const PRECACHE_URLS = [
   "./",
   "./games-manifest.json",
   "./games/backpack/index.html",
   "./games/dungeon/index.html",
   "./games/kingdom/index.html",
+  "./games/survivor/engine-core.js",
   "./games/survivor/index.html",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
