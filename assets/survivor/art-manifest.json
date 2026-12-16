@@ -1,0 +1,39 @@
+{
+  "sprites": {
+    "m01": "sprites/m01.webp",
+    "m02": "sprites/m02.webp",
+    "m03": "sprites/m03.webp",
+    "m04": "sprites/m04.webp",
+    "m05": "sprites/m05.webp",
+    "b01": "sprites/b01.webp",
+    "enemy_basic": "sprites/enemy_basic.webp",
+    "enemy_fast": "sprites/enemy_fast.webp",
+    "enemy_tank": "sprites/enemy_tank.webp",
+    "enemy_elite": "sprites/enemy_elite.webp",
+    "shrine": "sprites/shrine.webp",
+    "chest": "sprites/chest.webp",
+    "w01": "sprites/w01.webp",
+    "w02": "sprites/w02.webp",
+    "w03": "sprites/w03.webp",
+    "w04": "sprites/w04.webp",
+    "w05": "sprites/w05.webp",
+    "w06": "sprites/w06.webp",
+    "w07": "sprites/w07.webp",
+    "w08": "sprites/w08.webp",
+    "w09": "sprites/w09.webp",
+    "w10": "sprites/w10.webp",
+    "w11": "sprites/w11.webp",
+    "w12": "sprites/w12.webp",
+    "w13": "sprites/w13.webp",
+    "w14": "sprites/w14.webp",
+    "w15": "sprites/w15.webp",
+    "w16": "sprites/w16.webp"
+  },
+  "backgrounds": {
+    "main": "backgrounds/main.webp"
+  },
+  "ui": {
+    "title": "ui/title.webp",
+    "panel": "ui/panel.webp"
+  }
+}

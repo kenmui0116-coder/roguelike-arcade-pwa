@@ -26,12 +26,18 @@ def flood_remove_bg(img: Image.Image, tolerance: int = 34) -> Image.Image:
     bg_r = sum(c[0] for c in corners) // 4
     bg_g = sum(c[1] for c in corners) // 4
     bg_b = sum(c[2] for c in corners) // 4
+    is_chroma_green = bg_g >= 200 and bg_r <= 70 and bg_b <= 70
 
     def is_bg(c):
+        r, g, b, _ = c
+        if is_chroma_green:
+            # Exterior chroma-green flood (catches anti-aliased bright green edges too)
+            spill = g - max(r, b)
+            return g >= 135 and spill >= 58
         return (
-            abs(c[0] - bg_r) <= tolerance
-            and abs(c[1] - bg_g) <= tolerance
-            and abs(c[2] - bg_b) <= tolerance
+            abs(r - bg_r) <= tolerance
+            and abs(g - bg_g) <= tolerance
+            and abs(b - bg_b) <= tolerance
         )
 
     visited = bytearray(w * h)
@@ -60,6 +66,40 @@ def flood_remove_bg(img: Image.Image, tolerance: int = 34) -> Image.Image:
                 if not visited[nidx] and is_bg(px[nx, ny]):
                     visited[nidx] = 1
                     q.append((nx, ny))
+
+    # Remove enclosed pure #00FF00 pockets (e.g. inside spider legs, drone rings, plasma orbits)
+    # without harming genuine green art (mint/emerald/olive).
+    if is_chroma_green:
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                if g >= 215 and r <= 55 and b <= 55:
+                    px[x, y] = (0, 0, 0, 0)
+                    visited[y * w + x] = 1
+
+        # Soft 2-pass edge green despill for pixels touching transparent background
+        for _ in range(2):
+            border_coords = []
+            for y in range(h):
+                for x in range(w):
+                    r, g, b, a = px[x, y]
+                    if a == 0:
+                        continue
+                    touches_bg = False
+                    for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                        if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] == 0:
+                            touches_bg = True
+                            break
+                    if touches_bg:
+                        spill = g - max(r, b)
+                        if spill > 15:
+                            border_coords.append((x, y, r, g, b, a, spill))
+            for x, y, r, g, b, a, spill in border_coords:
+                new_g = max(r, b)
+                new_a = max(0, int(a * max(0.0, 1.0 - (spill / 95.0))))
+                px[x, y] = (r, new_g, b, new_a)
 
     # Tight crop & square center pad with 6% margin
     bbox = rgba.getbbox()

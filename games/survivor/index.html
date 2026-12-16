@@ -3,21 +3,1221 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>霓虹清道夫｜建置中</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>霓虹清道夫｜Roguelike Arcade</title>
+  <script>
+    window.__RL_PART_QUEUE__ = window.__RL_PART_QUEUE__ || Object.create(null);
+    window.RL_REGISTER = window.RL_REGISTER || function(g, p, d) {
+      (window.__RL_PART_QUEUE__[g] = window.__RL_PART_QUEUE__[g] || Object.create(null))[p] = d;
+    };
+  </script>
+  <script defer src="../../shared/hub-bridge.js"></script>
+  <script defer src="./engine-core.js"></script>
+  <script defer src="./data-a.js"></script>
+  <script defer src="./data-b.js"></script>
+  <script defer src="./data-c.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px; background:#080c14; color:#f8fafc; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif; }
-    .card { max-width:440px; width:100%; padding:24px; border-radius:20px; background:#0f172a; border:1px solid rgba(34,211,238,0.35); text-align:center; }
-    h1 { margin:0 0 8px; font-size:22px; color:#22d3ee; }
-    p { margin:0 0 18px; font-size:14px; color:#cbd5e1; line-height:1.6; }
-    a { display:inline-block; padding:10px 18px; border-radius:12px; background:linear-gradient(135deg,#06b6d4,#6366f1); color:#fff; text-decoration:none; font-weight:700; }
+    :root {
+      --bg: #070b14;
+      --panel: rgba(11, 18, 34, 0.88);
+      --cyan: #00f3ff;
+      --magenta: #ff2a85;
+      --yellow: #ffe600;
+      --green: #39ff14;
+      --purple: #b84dff;
+      --text: #e8f6ff;
+      --muted: #8ea6c8;
+      --safe-t: env(safe-area-inset-top, 0px);
+      --safe-b: env(safe-area-inset-bottom, 0px);
+      --safe-l: env(safe-area-inset-left, 0px);
+      --safe-r: env(safe-area-inset-right, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    #game-wrap { position: relative; width: 100%; height: 100dvh; overflow: hidden; }
+    #arena {
+      display: block; width: 100%; height: 100%;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    .hud-layer {
+      position: absolute; inset: 0; pointer-events: none;
+      padding: calc(var(--safe-t) + 8px) calc(var(--safe-r) + 10px) calc(var(--safe-b) + 10px) calc(var(--safe-l) + 10px);
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .hud-top { display: flex; flex-direction: column; gap: 6px; padding-left: 84px; }
+    .hud-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .hud-pill {
+      background: var(--panel); border: 1px solid rgba(0, 243, 255, 0.45);
+      border-radius: 8px; padding: 4px 10px; font-size: 12px; font-weight: 700;
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.16); backdrop-filter: blur(4px);
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .hud-pill.scale-badge { border-color: rgba(255, 42, 133, 0.7); color: #ff82b8; }
+    .hud-pill.anom-badge { border-color: rgba(255, 230, 0, 0.75); color: var(--yellow); }
+    .bars-box { display: flex; flex-direction: column; gap: 4px; max-width: 340px; width: 100%; }
+    .bar-track {
+      position: relative; height: 14px; background: rgba(6, 12, 24, 0.85);
+      border: 1px solid rgba(0, 243, 255, 0.4); border-radius: 7px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; transition: width 0.1s linear; }
+    .bar-hp { background: linear-gradient(90deg, #ff2a85, #ff6b6b); }
+    .bar-shield {
+      position: absolute; top: 0; left: 0; height: 100%;
+      background: rgba(0, 243, 255, 0.55); pointer-events: none;
+    }
+    .bar-xp { background: linear-gradient(90deg, #00c8ff, #39ff14); }
+    .bar-label {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 800; text-shadow: 0 1px 3px #000;
+    }
+    .loadout-strip { display: flex; gap: 4px; flex-wrap: wrap; max-width: 360px; }
+    .slot-chip {
+      font-size: 11px; padding: 2px 6px; border-radius: 5px;
+      background: rgba(10, 20, 40, 0.82); border: 1px solid rgba(0, 243, 255, 0.4);
+      color: var(--text); display: inline-flex; align-items: center; gap: 3px;
+    }
+    .slot-chip.evo { border-color: var(--green); color: var(--green); box-shadow: 0 0 8px rgba(57, 255, 20, 0.35); }
+    .slot-chip.pas { border-color: var(--purple); color: #dfb3ff; }
+    .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+    .icon-btn {
+      min-width: 44px; min-height: 44px; border-radius: 10px;
+      border: 1px solid rgba(0, 243, 255, 0.6); background: var(--panel);
+      color: var(--cyan); font-size: 14px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:active { transform: scale(0.95); }
+    #boss-bar-wrap {
+      display: none; margin: 2px auto 0; width: min(440px, 88%);
+      background: rgba(24, 6, 18, 0.9); border: 1px solid var(--magenta);
+      border-radius: 8px; padding: 5px 10px; box-shadow: 0 0 14px rgba(255, 42, 133, 0.4);
+    }
+    #boss-bar-wrap.active { display: block; }
+    .boss-title { font-size: 12px; font-weight: 800; color: #ff6ea8; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .hud-controls {
+      display: flex; justify-content: flex-end; align-items: flex-end; gap: 10px;
+      pointer-events: none; padding-bottom: 4px;
+    }
+    .action-pad { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+    .ctrl-btn {
+      min-width: 64px; min-height: 64px; border-radius: 50%;
+      border: 2px solid var(--cyan); background: rgba(7, 15, 32, 0.82);
+      color: var(--text); font-weight: 800; font-size: 13px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(0, 243, 255, 0.3); position: relative; overflow: hidden;
+    }
+    .ctrl-btn.ult { border-color: var(--magenta); box-shadow: 0 0 16px rgba(255, 42, 133, 0.4); width: 72px; height: 72px; }
+    .ctrl-btn.aim-btn {
+      display: none; min-width: 56px; min-height: 56px; border-radius: 14px;
+      border-color: var(--yellow); color: var(--yellow); font-size: 12px;
+    }
+    .ctrl-btn.cooling { opacity: 0.55; }
+    .ctrl-btn small { font-size: 11px; color: var(--cyan); }
+    .ctrl-btn.ult small { color: #ff8cc0; }
+    @media (orientation: landscape) {
+      .ctrl-btn.aim-btn { display: flex; }
+      .hud-top { padding-left: 96px; }
+    }
+    .overlay {
+      position: absolute; inset: 0; z-index: 20;
+      display: none; align-items: center; justify-content: center;
+      background: rgba(4, 7, 15, 0.84); backdrop-filter: blur(6px);
+      padding: calc(var(--safe-t) + 14px) calc(var(--safe-r) + 14px) calc(var(--safe-b) + 14px) calc(var(--safe-l) + 14px);
+    }
+    .overlay.active { display: flex; }
+    #title-screen {
+      background-size: cover; background-position: center;
+      background-color: #070b14;
+    }
+    #title-screen::before {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(5, 9, 20, 0.72) 0%, rgba(5, 9, 20, 0.88) 65%, rgba(5, 9, 20, 0.96) 100%);
+      pointer-events: none;
+    }
+    .panel {
+      position: relative; z-index: 2; width: min(560px, 100%); max-height: 92dvh; overflow-y: auto;
+      touch-action: pan-y; -webkit-overflow-scrolling: touch;
+      background: var(--panel); border: 1.5px solid rgba(0, 243, 255, 0.55);
+      border-radius: 16px; padding: 18px;
+      box-shadow: 0 0 28px rgba(0, 243, 255, 0.2), inset 0 0 18px rgba(0, 243, 255, 0.08);
+      background-size: cover; background-position: center;
+    }
+    .title-logo {
+      text-align: center; margin: 0 0 6px; font-size: clamp(24px, 6vw, 34px); font-weight: 900;
+      letter-spacing: 2px; color: var(--cyan);
+      text-shadow: 0 0 14px rgba(0, 243, 255, 0.75), 0 0 28px rgba(255, 42, 133, 0.45);
+    }
+    .subtitle { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    .meta-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: rgba(6, 12, 26, 0.82); border: 1px solid rgba(255, 230, 0, 0.4);
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 13px;
+    }
+    .core-num { color: var(--yellow); font-weight: 800; }
+    .mech-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .mech-card {
+      background: rgba(8, 16, 32, 0.86); border: 1.5px solid rgba(142, 166, 200, 0.35);
+      border-radius: 12px; padding: 10px; cursor: pointer; text-align: left; color: var(--text);
+      display: flex; flex-direction: column; gap: 4px; min-height: 92px;
+    }
+    .mech-card.selected { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0, 243, 255, 0.4); background: rgba(0, 42, 68, 0.6); }
+    .mech-card.locked { opacity: 0.78; border-style: dashed; border-color: var(--yellow); }
+    .mech-head { display: flex; align-items: center; gap: 8px; }
+    .mech-thumb { width: 34px; height: 34px; border-radius: 8px; background: rgba(0, 243, 255, 0.14); object-fit: contain; flex-shrink: 0; border: 1px solid rgba(0, 243, 255, 0.35); }
+    .mech-name { font-weight: 800; font-size: 13px; }
+    .mech-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 115px; min-height: 46px; border-radius: 11px; border: 1.5px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 243, 255, 0.22), rgba(0, 120, 180, 0.35));
+      color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; padding: 8px 14px;
+    }
+    .btn.primary { background: linear-gradient(135deg, #00c8ff, #ff2a85); border: none; box-shadow: 0 0 18px rgba(0, 243, 255, 0.45); }
+    .btn.warn { border-color: var(--yellow); color: var(--yellow); background: rgba(255, 230, 0, 0.12); }
+    .btn.danger { border-color: var(--magenta); color: #ff8cc0; background: rgba(255, 42, 133, 0.14); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .choice-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .choice-card {
+      width: 100%; min-height: 64px; text-align: left; cursor: pointer; color: var(--text);
+      background: rgba(10, 20, 42, 0.92); border: 1.5px solid rgba(0, 243, 255, 0.55);
+      border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px;
+    }
+    .choice-card.evolve { border-color: var(--green); box-shadow: 0 0 16px rgba(57, 255, 20, 0.35); }
+    .choice-card.shrine { border-color: var(--magenta); box-shadow: 0 0 16px rgba(255, 42, 133, 0.35); }
+    .choice-tag {
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      background: rgba(0, 243, 255, 0.2); color: var(--cyan); display: inline-block; margin-bottom: 3px;
+    }
+    .choice-card.evolve .choice-tag { background: rgba(57, 255, 20, 0.2); color: var(--green); }
+    .choice-card.shrine .choice-tag { background: rgba(255, 42, 133, 0.22); color: #ff7fb8; }
+    .talent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 12px 0; }
+    .talent-item {
+      background: rgba(9, 17, 36, 0.9); border: 1px solid rgba(0, 243, 255, 0.38);
+      border-radius: 10px; padding: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+    .stat-box { background: rgba(8, 16, 34, 0.85); border: 1px solid rgba(0, 243, 255, 0.3); border-radius: 10px; padding: 10px; text-align: center; }
+    .stat-val { font-size: 18px; font-weight: 900; color: var(--cyan); }
+    .stat-lbl { font-size: 12px; color: var(--muted); }
+    .note-box {
+      font-size: 12px; color: var(--yellow); background: rgba(255, 230, 0, 0.1);
+      border: 1px solid rgba(255, 230, 0, 0.35); border-radius: 8px; padding: 8px 10px; margin: 10px 0;
+    }
+    .setting-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>1. 霓虹清道夫（Cyber Survivor）</h1>
-    <p>即將進入 <strong>S01（引擎核心）→ S02（試玩切片）</strong> 開發階段。<br>支援直屏單手與橫屏雙手無盡生存，16 主動武器＋14 被動＋12 超武進化。</p>
-    <a href="../../index.html">← 返回遊戲大廳</a>
+  <div id="game-wrap">
+    <canvas id="arena"></canvas>
+    <div class="hud-layer" id="hud-layer" style="display:none;">
+      <div class="hud-top">
+        <div class="hud-row">
+          <div class="bars-box">
+            <div class="bar-track">
+              <div class="bar-fill bar-hp" id="hp-fill" style="width:100%"></div>
+              <div class="bar-shield" id="shield-fill" style="width:0%"></div>
+              <div class="bar-label" id="hp-label">HP 140 / 140</div>
+            </div>
+            <div class="bar-track" style="height:10px;">
+              <div class="bar-fill bar-xp" id="xp-fill" style="width:0%"></div>
+              <div class="bar-label" id="xp-label" style="font-size:10px;">LV.1</div>
+            </div>
+          </div>
+          <div class="hud-actions">
+            <button class="icon-btn" id="btn-pause" aria-label="暫停">II</button>
+            <button class="icon-btn" id="btn-settings-hud" aria-label="設定">設定</button>
+          </div>
+        </div>
+        <div class="hud-row">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="hud-pill" id="hud-time">00:00</span>
+            <span class="hud-pill" id="hud-wave">第 1 波</span>
+            <span class="hud-pill" id="hud-kills">擊殺 0</span>
+            <span class="hud-pill scale-badge" id="hud-scale">×1.00 強度</span>
+            <span class="hud-pill anom-badge" id="hud-anom" style="display:none;">異常 0</span>
+          </div>
+          <div class="loadout-strip" id="loadout-strip"></div>
+        </div>
+        <div id="boss-bar-wrap">
+          <div class="boss-title"><span id="boss-name">巨型首領</span><span id="boss-hp-text">100%</span></div>
+          <div class="bar-track" style="height:10px;"><div class="bar-fill bar-hp" id="boss-hp-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div class="hud-controls">
+        <div class="action-pad">
+          <button class="ctrl-btn aim-btn" id="btn-aim-mode">自動<small>瞄準</small></button>
+          <button class="ctrl-btn" id="btn-dash">衝刺<small id="dash-cd">就緒</small></button>
+          <button class="ctrl-btn ult" id="btn-ult">超載<small id="ult-cd">就緒</small></button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay active" id="title-screen">
+      <div class="panel" id="title-panel">
+        <h1 class="title-logo">霓虹清道夫</h1>
+        <p class="subtitle">CYBER SURVIVOR｜無盡賽博競技場・超武進化・詛咒祭壇</p>
+        <div class="meta-bar">
+          <span>霓虹晶核：<strong class="core-num" id="meta-cores">0</strong></span>
+          <span id="best-record">最佳紀錄：尚未遊玩</span>
+        </div>
+        <div class="mech-grid" id="mech-grid"></div>
+        <div class="btn-row">
+          <button class="btn warn" id="btn-resume-run" style="display:none;">續戰存檔</button>
+          <button class="btn primary" id="btn-start">出擊任務</button>
+          <button class="btn" id="btn-talents">永久天賦</button>
+          <button class="btn" id="btn-settings-title">設定</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay" id="choice-modal">
+      <div class="panel" id="choice-panel">
+        <h2 id="choice-title" style="margin:0 0 4px;color:var(--cyan);">核心升級｜三選一</h2>
+        <p id="choice-sub" style="margin:0;color:var(--muted);font-size:13px;">選擇一項武器、插件或進化強化</p>
+        <div class="choice-list" id="choice-list"></div>
+      </div>
+    </div>
+
+
+    <div class="overlay" id="talent-modal">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2 style="margin:0;color:var(--cyan);">局外永久天賦樹</h2>
+          <span class="core-num" id="talent-cores">0 晶核</span>
+        </div>
+        <div class="talent-grid" id="talent-grid"></div>
+        <div class="btn-row"><button class="btn primary" id="btn-close-talents">返回機庫</button></div>
+      </div>
+    </div>
+
+
+    <div class="overlay" id="settings-modal">
+      <div class="panel">
+        <h2 style="margin:0 0 8px;color:var(--cyan);">系統設定</h2>
+        <div class="setting-row">
+          <span>合成音效</span>
+          <button class="btn" style="flex:0 0 110px;" id="btn-toggle-mute">開啟</button>
+        </div>
+        <div class="setting-row">
+          <span>戰鬥節奏倍率</span>
+          <button class="btn" style="flex:0 0 110px;" id="btn-toggle-speed">1.0x</button>
+        </div>
+        <div class="note-box">提示：iPhone 開啟側面靜音掣會令音效靜音。直屏支援單手全屏浮動搖桿，橫屏支援左移右瞄雙手操作。</div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-close-settings">完成</button>
+          <button class="btn danger" id="btn-abort-run" style="display:none;">結束本局回機庫</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay" id="pause-modal">
+      <div class="panel" style="text-align:center;">
+        <h2 style="margin:0 0 10px;color:var(--cyan);">任務已暫停</h2>
+        <p style="margin:0 0 14px;color:var(--muted);">系統已自動寫入輕量檢查點存檔</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-unpause">繼續戰鬥</button>
+          <button class="btn danger" id="btn-quit-hangar">返回機庫</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div class="overlay" id="gameover-modal">
+      <div class="panel" style="text-align:center;">
+        <h2 style="margin:0 0 4px;color:var(--magenta);">機體過載・任務終結</h2>
+        <p id="go-subtitle" style="margin:0;color:var(--muted);">已回收本局霓虹晶核至機庫</p>
+        <div class="stat-grid" id="go-stats"></div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-retry">立即再戰</button>
+          <button class="btn" id="btn-go-hangar">返回機庫</button>
+        </div>
+      </div>
+    </div>
   </div>
+
+
+  <script>
+  'use strict';
+  (function initSurvivorUI() {
+    const GAME_ID = 'survivor';
+    const SCHEMA_VER = 1;
+    const REQUIRED_PARTS = ['part_a', 'part_b', 'part_c'];
+    const MECH_UNLOCK_COST = { m01: 0, m02: 40, m03: 75, m04: 110, m05: 150 };
+    const TALENT_BASE_COST = 20;
+
+
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d');
+    const hudLayer = document.getElementById('hud-layer');
+    const titleScreen = document.getElementById('title-screen');
+    const titlePanel = document.getElementById('title-panel');
+    const choiceModal = document.getElementById('choice-modal');
+    const choicePanel = document.getElementById('choice-panel');
+    const talentModal = document.getElementById('talent-modal');
+    const settingsModal = document.getElementById('settings-modal');
+    const pauseModal = document.getElementById('pause-modal');
+    const gameoverModal = document.getElementById('gameover-modal');
+
+
+    let content = null;
+    let assets = null;
+    let saveData = null;
+    let game = null;
+    let audioCtx = null;
+    let dpr = 1, viewW = 360, viewH = 640;
+    let rafId = 0, lastTs = 0, autoSaveAccum = 0;
+    let shakeMag = 0, prevHp = 0, prevKills = 0, prevLevel = 1, lastShotSfx = 0, lastHitSfx = 0;
+    let manualAimMode = false;
+    let renderedChoiceKey = '';
+    const particles = [];
+    const MAX_PARTICLES = 120;
+    const keysDown = Object.create(null);
+    const joyL = { id: null, sx: 0, sy: 0, cx: 0, cy: 0, dx: 0, dy: 0 };
+    const joyR = { id: null, sx: 0, sy: 0, cx: 0, cy: 0, dx: 1, dy: 0, active: false };
+
+
+    function defaultSave() {
+      return {
+        schemaVersion: SCHEMA_VER,
+        gameVersion: '1.0.0',
+        summary: {
+          bestScore: 0, bestLabel: '尚未遊玩', wins: 0, totalRuns: 0,
+          metaCurrency: 0, unlockedCount: 1, totalUnlockables: 13,
+          hasActiveRun: false, lastPlayedAt: null
+        },
+        meta: { talents: {}, unlockedMechs: ['m01'], selectedMech: 'm01' },
+        activeRun: null,
+        settings: { muted: false, speed: 1 }
+      };
+    }
+
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      return audioCtx;
+    }
+
+
+    function playTone(type, freq, endFreq, dur, gainVal) {
+      if (saveData && saveData.settings && saveData.settings.muted) return;
+      const ac = getAudioCtx();
+      if (!ac || ac.state === 'suspended') return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const g = ac.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + dur);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(ac.destination);
+      osc.start(now); osc.stop(now + dur);
+    }
+
+
+    function sfx(name) {
+      const t = performance.now();
+      if (name === 'hit') {
+        if (t - lastHitSfx < 55) return;
+        lastHitSfx = t;
+        playTone('triangle', 520, 180, 0.06, 0.06);
+      } else if (name === 'shot') {
+        if (t - lastShotSfx < 95) return;
+        lastShotSfx = t;
+        playTone('sawtooth', 780, 310, 0.05, 0.035);
+      } else if (name === 'dash') {
+        playTone('sine', 240, 880, 0.14, 0.1);
+      } else if (name === 'ult') {
+        playTone('sawtooth', 140, 920, 0.34, 0.14);
+      } else if (name === 'level') {
+        playTone('triangle', 440, 880, 0.2, 0.12);
+        setTimeout(function() { playTone('triangle', 660, 1320, 0.22, 0.12); }, 90);
+      } else if (name === 'hurt') {
+        playTone('square', 160, 55, 0.18, 0.12);
+      } else if (name === 'click') {
+        playTone('sine', 620, 420, 0.04, 0.06);
+      }
+    }
+
+
+    function spawnParticles(x, y, color, count, speed) {
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= MAX_PARTICLES) particles.shift();
+        const ang = Math.random() * Math.PI * 2;
+        const sp = (0.35 + Math.random() * 0.65) * speed;
+        particles.push({
+          x: x, y: y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+          life: 0.22 + Math.random() * 0.24, maxLife: 0.46, color: color, size: 2 + Math.random() * 3
+        });
+      }
+    }
+
+
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const m = Math.floor(s / 60);
+      return String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+
+    function buildSaveState() {
+      if (!saveData) saveData = defaultSave();
+      if (game && !game.state.gameOver) {
+        saveData.activeRun = game.serializeCheckpoint();
+        saveData.summary.hasActiveRun = true;
+      } else if (game && game.state.gameOver) {
+        saveData.activeRun = null;
+        saveData.summary.hasActiveRun = false;
+      }
+      const unlockedMechs = (saveData.meta.unlockedMechs || ['m01']).length;
+      let talentLvSum = 0;
+      const tMap = saveData.meta.talents || {};
+      Object.keys(tMap).forEach(function(k) { if (tMap[k] > 0) talentLvSum += 1; });
+      saveData.summary.unlockedCount = unlockedMechs + talentLvSum;
+      saveData.summary.totalUnlockables = (content ? content.mechs.length + content.metaTalents.length : 13);
+      saveData.summary.lastPlayedAt = new Date().toISOString();
+      return saveData;
+    }
+
+
+    function persistSave() {
+      if (window.RL_BRIDGE && typeof window.RL_BRIDGE.save === 'function') {
+        window.RL_BRIDGE.save(GAME_ID, buildSaveState());
+      }
+    }
+
+
+    function applyArtThemes() {
+      if (!assets) return;
+      const titleUrl = assets.getUrl('ui', 'title');
+      if (titleUrl) titleScreen.style.backgroundImage = 'url("' + titleUrl + '")';
+      const panelUrl = assets.getUrl('ui', 'panel');
+      if (panelUrl) {
+        titlePanel.style.backgroundImage = 'linear-gradient(rgba(9,16,32,0.84),rgba(9,16,32,0.92)), url("' + panelUrl + '")';
+        choicePanel.style.backgroundImage = 'linear-gradient(rgba(9,16,32,0.88),rgba(9,16,32,0.94)), url("' + panelUrl + '")';
+      }
+    }
+
+
+    function renderHangar() {
+      document.getElementById('meta-cores').textContent = Math.floor(saveData.summary.metaCurrency || 0);
+      document.getElementById('best-record').textContent = '最佳紀錄：' + (saveData.summary.bestLabel || '尚未遊玩');
+      const resumeBtn = document.getElementById('btn-resume-run');
+      resumeBtn.style.display = saveData.activeRun ? 'inline-flex' : 'none';
+      if (saveData.activeRun) {
+        resumeBtn.textContent = '續戰 ' + fmtTime(saveData.activeRun.elapsedSec);
+      }
+
+
+      const grid = document.getElementById('mech-grid');
+      grid.innerHTML = '';
+      const unlocked = saveData.meta.unlockedMechs || ['m01'];
+      if (!unlocked.includes(saveData.meta.selectedMech)) saveData.meta.selectedMech = unlocked[0] || 'm01';
+
+
+      content.mechs.forEach(function(m) {
+        const isUnlocked = unlocked.includes(m.id);
+        const cost = MECH_UNLOCK_COST[m.id] !== undefined ? MECH_UNLOCK_COST[m.id] : 60;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'mech-card' + (saveData.meta.selectedMech === m.id ? ' selected' : '') + (isUnlocked ? '' : ' locked');
+        const spriteUrl = assets ? assets.getUrl('sprites', m.id) : null;
+        const ultName = m.ultimate ? m.ultimate.name : '超載大招';
+        const thumbHtml = spriteUrl
+          ? '<img class="mech-thumb" src="' + spriteUrl + '" alt="">'
+          : '<span class="mech-thumb" style="display:inline-flex;align-items:center;justify-content:center;color:' + (m.color || '#00f3ff') + ';font-weight:900;">' + m.id.toUpperCase() + '</span>';
+        card.innerHTML =
+          '<div class="mech-head">' + thumbHtml +
+          '<div><div class="mech-name" style="color:' + (m.color || '#00f3ff') + ';">' + m.name + '</div>' +
+          '<div class="mech-sub">' + (isUnlocked ? 'HP ' + m.baseStats.maxHp + '｜速 ' + m.baseStats.moveSpeed : '需 ' + cost + ' 晶核解鎖') + '</div></div></div>' +
+          '<div class="mech-sub">大招：' + ultName + '</div>';
+        card.addEventListener('click', function() {
+          sfx('click');
+          if (isUnlocked) {
+            saveData.meta.selectedMech = m.id;
+            persistSave();
+            renderHangar();
+          } else if ((saveData.summary.metaCurrency || 0) >= cost) {
+            saveData.summary.metaCurrency -= cost;
+            saveData.meta.unlockedMechs.push(m.id);
+            saveData.meta.selectedMech = m.id;
+            sfx('level');
+            persistSave();
+            renderHangar();
+          }
+        });
+        grid.appendChild(card);
+      });
+    }
+
+
+    function renderTalents() {
+      const cores = Math.floor(saveData.summary.metaCurrency || 0);
+      document.getElementById('talent-cores').textContent = cores + ' 晶核';
+      const grid = document.getElementById('talent-grid');
+      grid.innerHTML = '';
+      const tMap = saveData.meta.talents || (saveData.meta.talents = {});
+      content.metaTalents.forEach(function(t) {
+        const lv = tMap[t.id] || 0;
+        const maxLv = t.maxLevel || 5;
+        const cost = Math.round(TALENT_BASE_COST * Math.pow(1.6, lv));
+        const row = document.createElement('div');
+        row.className = 'talent-item';
+        const bonusTxt = t.flatPerLv ? ('+' + t.flatPerLv + '/級') : ('+' + Math.round((t.pctPerLv || 0) * 100) + '%/級');
+        row.innerHTML = '<div><div style="font-weight:800;">' + t.name + ' <span style="color:var(--cyan);">Lv.' + lv + '/' + maxLv + '</span></div><div style="font-size:12px;color:var(--muted);">' + bonusTxt + '</div></div>';
+        const btn = document.createElement('button');
+        btn.className = 'btn';
+        btn.style.flex = '0 0 88px';
+        btn.style.minHeight = '44px';
+        btn.style.fontSize = '12px';
+        btn.textContent = lv >= maxLv ? '已滿級' : (cost + ' 核');
+        btn.disabled = lv >= maxLv || cores < cost;
+        btn.addEventListener('click', function() {
+          if (lv < maxLv && saveData.summary.metaCurrency >= cost) {
+            saveData.summary.metaCurrency -= cost;
+            tMap[t.id] = lv + 1;
+            sfx('level');
+            persistSave();
+            renderTalents();
+            renderHangar();
+          }
+        });
+        row.appendChild(btn);
+        grid.appendChild(row);
+      });
+    }
+
+
+    function startRun(checkpoint) {
+      const mechId = (checkpoint && checkpoint.mechId) || saveData.meta.selectedMech || 'm01';
+      game = window.SURVIVOR_CORE.createGame({
+        seed: (checkpoint && checkpoint.seed) || (Date.now() & 0xfffffff),
+        mechId: mechId,
+        meta: saveData.meta,
+        content: content,
+        checkpoint: checkpoint || null
+      });
+      prevHp = game.state.player.hp;
+      prevKills = game.state.kills;
+      prevLevel = game.state.player.level;
+      renderedChoiceKey = '';
+      particles.length = 0;
+      titleScreen.classList.remove('active');
+      gameoverModal.classList.remove('active');
+      pauseModal.classList.remove('active');
+      choiceModal.classList.remove('active');
+      hudLayer.style.display = 'flex';
+      document.getElementById('btn-abort-run').style.display = 'inline-flex';
+      saveData.summary.totalRuns = (saveData.summary.totalRuns || 0) + (checkpoint ? 0 : 1);
+      persistSave();
+    }
+
+
+    function showChoiceModal() {
+      const st = game.state;
+      const list = st.pendingChoices || [];
+      const key = st.choiceType + ':' + list.map(function(c) { return c.id + (c.nextLevel || ''); }).join(',');
+      if (renderedChoiceKey === key) return;
+      renderedChoiceKey = key;
+      const titleEl = document.getElementById('choice-title');
+      const subEl = document.getElementById('choice-sub');
+      if (st.choiceType === 'shrine') {
+        titleEl.textContent = '賽博祭壇｜詛咒契約';
+        titleEl.style.color = '#ff7fb8';
+        subEl.textContent = '高風險高回報：接受異變代價換取戰力躍升';
+      } else if (st.choiceType === 'chest') {
+        titleEl.textContent = '超武進化箱｜核心融合';
+        titleEl.style.color = '#39ff14';
+        subEl.textContent = '開啟精英與首領掉落的實驗型武裝';
+      } else {
+        titleEl.textContent = '核心升級｜LV.' + st.player.level;
+        titleEl.style.color = '#00f3ff';
+        subEl.textContent = '選擇一項主動武器或被動插件';
+      }
+      const listEl = document.getElementById('choice-list');
+      listEl.innerHTML = '';
+      list.forEach(function(ch, idx) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-card' + (ch.kind === 'evolve' ? ' evolve' : (ch.kind === 'shrine' ? ' shrine' : ''));
+        const tag = ch.kind === 'evolve' ? '超武進化' : (ch.kind === 'shrine' ? '詛咒契約' : (ch.kind === 'passive' ? '被動插件' : (ch.kind === 'heal' ? '緊急修復' : '主動武器')));
+        const desc = ch.desc || describeChoice(ch);
+        const iconKey = ch.kind === 'shrine' ? 'shrine' : (ch.kind === 'evolve' ? ch.weaponId : ch.id);
+        const iconUrl = assets ? (assets.getUrl('sprites', ch.id) || assets.getUrl('sprites', iconKey)) : null;
+        const iconHtml = iconUrl ? '<img src="' + iconUrl + '" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:rgba(0,0,0,0.35);">' : '';
+        btn.innerHTML = iconHtml + '<div><span class="choice-tag">' + tag + '</span><div style="font-weight:800;font-size:15px;">' + ch.label + '</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">' + desc + '</div></div>';
+        btn.addEventListener('click', function() {
+          sfx('click');
+          game.pickChoice(idx);
+          renderedChoiceKey = '';
+          choiceModal.classList.remove('active');
+          persistSave();
+        });
+        listEl.appendChild(btn);
+      });
+      choiceModal.classList.add('active');
+    }
+
+
+    function describeChoice(ch) {
+      if (ch.kind === 'weapon') {
+        const w = content.weapons.find(function(x) { return x.id === ch.id; });
+        return w ? ('模式：' + w.pattern + '｜基礎傷害 ' + w.baseDamage + '｜目標 Lv.' + ch.nextLevel) : '強化主動武器火力';
+      }
+      if (ch.kind === 'passive') {
+        const p = content.passives.find(function(x) { return x.id === ch.id; });
+        return p ? ('永久強化機體數值（Lv.' + ch.nextLevel + '/' + (p.maxLevel || 5) + '），可觸發對應超武進化') : '強化機體被動插件';
+      }
+      if (ch.kind === 'evolve') return '武器 Lv.5 與對應被動共鳴融合，解鎖終極彈幕與專屬特效';
+      return '立即恢復 35% 最大生命值';
+    }
+
+
+    function handleGameOver() {
+      const st = game.state;
+      const earned = Math.max(5, Math.floor(st.metaEarned + st.elapsedSec * 0.25 + st.kills * 0.08));
+      saveData.summary.metaCurrency = Math.floor((saveData.summary.metaCurrency || 0) + earned);
+      const secInt = Math.floor(st.elapsedSec);
+      if (secInt > (saveData.summary.bestScore || 0)) {
+        saveData.summary.bestScore = secInt;
+        saveData.summary.bestLabel = fmtTime(secInt) + '｜' + st.kills + ' 擊殺';
+      }
+      if (st.elapsedSec >= 300) saveData.summary.wins = (saveData.summary.wins || 0) + 1;
+      saveData.activeRun = null;
+      saveData.summary.hasActiveRun = false;
+      persistSave();
+      document.getElementById('go-stats').innerHTML =
+        '<div class="stat-box"><div class="stat-val">' + fmtTime(st.elapsedSec) + '</div><div class="stat-lbl">生存時間</div></div>' +
+        '<div class="stat-box"><div class="stat-val">' + st.kills + '</div><div class="stat-lbl">擊殺敵數</div></div>' +
+        '<div class="stat-box"><div class="stat-val">LV.' + st.player.level + ' / 波 ' + st.wave + '</div><div class="stat-lbl">最終等級與波次</div></div>' +
+        '<div class="stat-box"><div class="stat-val" style="color:var(--yellow);">+' + earned + '</div><div class="stat-lbl">獲得霓虹晶核</div></div>';
+      gameoverModal.classList.add('active');
+    }
+
+
+    function updateHud() {
+      if (!game) return;
+      const st = game.state, p = st.player;
+      const hpPct = Math.max(0, Math.min(100, (p.hp / Math.max(1, p.maxHp)) * 100));
+      const shPct = Math.max(0, Math.min(100, (p.shield / Math.max(1, p.maxHp)) * 100));
+      document.getElementById('hp-fill').style.width = hpPct.toFixed(1) + '%';
+      document.getElementById('shield-fill').style.width = shPct.toFixed(1) + '%';
+      document.getElementById('hp-label').textContent = 'HP ' + Math.ceil(p.hp) + ' / ' + Math.ceil(p.maxHp) + (p.shield > 1 ? (' +' + Math.ceil(p.shield)) : '');
+      const xpPct = Math.max(0, Math.min(100, (p.xp / Math.max(1, p.nextXp)) * 100));
+      document.getElementById('xp-fill').style.width = xpPct.toFixed(1) + '%';
+      document.getElementById('xp-label').textContent = 'LV.' + p.level + ' (' + Math.floor(xpPct) + '%)';
+      document.getElementById('hud-time').textContent = fmtTime(st.elapsedSec);
+      document.getElementById('hud-wave').textContent = '第 ' + st.wave + ' 波';
+      document.getElementById('hud-kills').textContent = '擊殺 ' + st.kills;
+      document.getElementById('hud-scale').textContent = '×' + st.scale.toFixed(2) + ' 強度';
+      const anomEl = document.getElementById('hud-anom');
+      if (st.anomalies > 0) { anomEl.style.display = 'inline-flex'; anomEl.textContent = '異常 ' + st.anomalies; }
+      else anomEl.style.display = 'none';
+
+
+      const dashBtn = document.getElementById('btn-dash');
+      const ultBtn = document.getElementById('btn-ult');
+      document.getElementById('dash-cd').textContent = p.dashCd > 0.05 ? p.dashCd.toFixed(1) + 's' : '就緒';
+      document.getElementById('ult-cd').textContent = p.ultCd > 0.05 ? p.ultCd.toFixed(1) + 's' : '就緒';
+      dashBtn.classList.toggle('cooling', p.dashCd > 0.05);
+      ultBtn.classList.toggle('cooling', p.ultCd > 0.05);
+
+
+      const strip = document.getElementById('loadout-strip');
+      let html = '';
+      p.weapons.forEach(function(w) {
+        html += '<span class="slot-chip' + (w.evolvedId ? ' evo' : '') + '">' + (w.evolvedId ? '★' : w.id.toUpperCase()) + ' L' + w.level + '</span>';
+      });
+      p.passives.forEach(function(ps) {
+        html += '<span class="slot-chip pas">' + ps.id.toUpperCase() + ' L' + ps.level + '</span>';
+      });
+      if (strip.dataset.last !== html) { strip.innerHTML = html; strip.dataset.last = html; }
+
+
+      let activeBoss = null;
+      for (let i = 0; i < st.enemies.length; i++) {
+        if (st.enemies[i].active && st.enemies[i].isBoss) { activeBoss = st.enemies[i]; break; }
+      }
+      const bossWrap = document.getElementById('boss-bar-wrap');
+      if (activeBoss) {
+        bossWrap.classList.add('active');
+        const bDef = content.bosses.find(function(b) { return b.id === activeBoss.bossId; });
+        document.getElementById('boss-name').textContent = (bDef ? bDef.name : '巨型首領') + ' [BOSS]';
+        const bp = Math.max(0, Math.min(100, (activeBoss.hp / Math.max(1, activeBoss.maxHp)) * 100));
+        document.getElementById('boss-hp-fill').style.width = bp.toFixed(1) + '%';
+        document.getElementById('boss-hp-text').textContent = Math.ceil(bp) + '%';
+      } else {
+        bossWrap.classList.remove('active');
+      }
+    }
+
+
+    function drawFallbackMech(x, y, ang, color, invuln, time) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(ang);
+      ctx.shadowColor = color; ctx.shadowBlur = 14;
+      ctx.fillStyle = invuln > 0 && Math.floor(time * 20) % 2 === 0 ? '#ffffff' : '#0f1c38';
+      ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(19, 0); ctx.lineTo(-9, -15); ctx.lineTo(-15, -7); ctx.lineTo(-10, 0);
+      ctx.lineTo(-15, 7); ctx.lineTo(-9, 15); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-2, -6); ctx.lineTo(-2, 6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffe600';
+      ctx.fillRect(-16, -4, 5, 8);
+      ctx.restore();
+    }
+
+
+    function drawFallbackEnemy(e, time) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+      const pulse = 1 + Math.sin(time * 7 + e.idx) * 0.06;
+      ctx.scale(pulse, pulse);
+      const col = e.hitFlash > 0 ? '#ffffff' : e.color;
+      ctx.shadowColor = col; ctx.shadowBlur = e.isBoss ? 22 : (e.isElite ? 14 : 8);
+      ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : '#180c24';
+      ctx.strokeStyle = col; ctx.lineWidth = e.isBoss ? 3.2 : 2;
+      const sides = e.isBoss ? 8 : (e.isElite ? 6 : 4);
+      ctx.beginPath();
+      for (let i = 0; i < sides; i++) {
+        const a = (Math.PI * 2 * i) / sides + time * (e.isBoss ? 0.8 : 0.4);
+        const r = e.radius * (i % 2 === 0 ? 1.05 : 0.85);
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(0, 0, e.radius * 0.34, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+
+    function drawArena(time) {
+      ctx.save();
+      ctx.fillStyle = '#070b14';
+      ctx.fillRect(0, 0, viewW, viewH);
+      if (assets && typeof assets.drawBackground === 'function') {
+        assets.drawBackground(ctx, 'main', viewW, viewH, 0.52);
+      }
+      if (!game) { ctx.restore(); return; }
+      const st = game.state, p = st.player;
+      const sx = shakeMag > 0.2 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+      const sy = shakeMag > 0.2 ? (Math.random() - 0.5) * shakeMag * 2 : 0;
+      const camX = p.x - viewW * 0.5 + sx;
+      const camY = p.y - viewH * 0.5 + sy;
+
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 243, 255, 0.08)';
+      ctx.lineWidth = 1;
+      const gridSize = 64;
+      const offX = -((camX % gridSize) + gridSize) % gridSize;
+      const offY = -((camY % gridSize) + gridSize) % gridSize;
+      ctx.beginPath();
+      for (let x = offX; x < viewW; x += gridSize) { ctx.moveTo(x, 0); ctx.lineTo(x, viewH); }
+      for (let y = offY; y < viewH; y += gridSize) { ctx.moveTo(0, y); ctx.lineTo(viewW, y); }
+      ctx.stroke();
+      ctx.restore();
+
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+
+      st.fields.forEach(function(f) {
+        ctx.save();
+        if (f.type === 'orbitalLaserSweep') {
+          ctx.translate(p.x, p.y); ctx.rotate(f.angle);
+          const g = ctx.createLinearGradient(0, -f.width * 0.5, 0, f.width * 0.5);
+          g.addColorStop(0, 'rgba(0,243,255,0)'); g.addColorStop(0.5, 'rgba(0,243,255,0.68)'); g.addColorStop(1, 'rgba(0,243,255,0)');
+          ctx.fillStyle = g; ctx.fillRect(-700, -f.width * 0.5, 1400, f.width);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-700, -4, 1400, 8);
+        } else if (f.type === 'timeDilationField') {
+          ctx.strokeStyle = '#b84dff'; ctx.fillStyle = 'rgba(184, 77, 255, 0.14)'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (f.type === 'blackHolePull') {
+          const rg = ctx.createRadialGradient(f.x, f.y, 8, f.x, f.y, f.radius);
+          rg.addColorStop(0, 'rgba(0,0,0,0.95)'); rg.addColorStop(0.55, 'rgba(184,77,255,0.35)'); rg.addColorStop(1, 'rgba(0,243,255,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+
+
+      for (let i = 0; i < st.gems.length; i++) {
+        const g = st.gems[i];
+        if (!g.active) continue;
+        if (Math.abs(g.x - p.x) > viewW * 0.65 || Math.abs(g.y - p.y) > viewH * 0.65) continue;
+        if (g.isChest) {
+          const drawn = assets && assets.drawSprite(ctx, 'chest', g.x, g.y, 30, { time: time, bob: true, glow: '#ffe600' });
+          if (!drawn) {
+            ctx.save(); ctx.translate(g.x, g.y + Math.sin(time * 6) * 3);
+            ctx.fillStyle = '#ffe600'; ctx.strokeStyle = '#ff2a85'; ctx.lineWidth = 2;
+            ctx.fillRect(-10, -8, 20, 16); ctx.strokeRect(-10, -8, 20, 16); ctx.restore();
+          }
+        } else {
+          ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(Math.PI * 0.25);
+          ctx.fillStyle = g.value >= 25 ? '#ffe600' : '#39ff14';
+          const sz = g.value >= 25 ? 6 : 4.2;
+          ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.restore();
+        }
+      }
+
+
+      for (let i = 0; i < st.enemies.length; i++) {
+        const e = st.enemies[i];
+        if (!e.active) continue;
+        if (Math.abs(e.x - p.x) > viewW * 0.65 || Math.abs(e.y - p.y) > viewH * 0.65) continue;
+        const sprKey = e.isBoss ? (e.bossId || 'b01') : (e.isElite ? 'enemy_elite' : (e.speed > 92 ? 'enemy_fast' : (e.maxHp > 80 * st.scale ? 'enemy_tank' : 'enemy_basic')));
+        const drawn = assets && assets.drawSprite(ctx, sprKey, e.x, e.y, e.radius * 2.5, {
+          time: time, bob: true, breathe: true, flipX: e.x > p.x, hitFlash: e.hitFlash > 0,
+          glow: e.isBoss ? '#ff0055' : (e.isElite ? '#b84dff' : null), fallbackKey: e.isBoss ? 'b01' : 'enemy_basic'
+        });
+        if (!drawn) drawFallbackEnemy(e, time);
+        if (e.hp < e.maxHp && !e.isBoss) {
+          const bw = e.radius * 2.1;
+          ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(e.x - bw * 0.5, e.y - e.radius - 8, bw, 4);
+          ctx.fillStyle = e.isElite ? '#b84dff' : '#ff2a85';
+          ctx.fillRect(e.x - bw * 0.5, e.y - e.radius - 8, bw * Math.max(0, e.hp / e.maxHp), 4);
+        }
+      }
+
+
+      st.clones.forEach(function(cl) {
+        ctx.save(); ctx.globalAlpha = 0.65;
+        drawFallbackMech(cl.x, cl.y, Math.atan2(p.aimY, p.aimX), '#00ffcc', 0, time);
+        ctx.restore();
+      });
+
+
+      const mechDef = content.mechs.find(function(m) { return m.id === p.mechId; }) || content.mechs[0];
+      const aimAng = Math.atan2(p.aimY, p.aimX);
+      const pDrawn = assets && assets.drawSprite(ctx, p.mechId, p.x, p.y, 46, {
+        time: time, bob: true, breathe: true, flipX: p.aimX < 0, hitFlash: p.invulnTimer > 0.2, glow: mechDef.color || '#00f3ff'
+      });
+      if (!pDrawn) drawFallbackMech(p.x, p.y, aimAng, mechDef.color || '#00f3ff', p.invulnTimer, time);
+
+
+      if (p.shield > 1) {
+        ctx.save(); ctx.strokeStyle = 'rgba(0, 243, 255, 0.72)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 24, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+
+
+      for (let i = 0; i < st.bullets.length; i++) {
+        const b = st.bullets[i];
+        if (!b.active) continue;
+        ctx.save();
+        ctx.shadowColor = b.color; ctx.shadowBlur = 10;
+        if (b.pattern === 'beam') {
+          ctx.strokeStyle = b.color; ctx.lineWidth = Math.max(4, b.radius * (b.life / Math.max(0.05, b.maxLife)));
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + b.vx * 560, p.y + b.vy * 560);
+          ctx.stroke();
+        } else if (b.pattern === 'nova') {
+          const prog = 1 - b.life / Math.max(0.05, b.maxLife);
+          ctx.strokeStyle = b.color; ctx.lineWidth = 4 * (1 - prog) + 1;
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.radius * prog, 0, Math.PI * 2); ctx.stroke();
+        } else if (b.pattern === 'mine') {
+          ctx.fillStyle = b.armDelay > 0 ? '#888' : b.color;
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(b.x, b.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255, 42, 133, 0.35)';
+          ctx.beginPath(); ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.fillStyle = b.fromEnemy ? '#ff0055' : b.color;
+          ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(3, b.radius), 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(1.5, b.radius * 0.42), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size * 0.5, pt.y - pt.size * 0.5, pt.size, pt.size);
+        ctx.restore();
+      }
+
+
+      ctx.textAlign = 'center';
+      for (let i = 0; i < st.floaters.length; i++) {
+        const f = st.floaters[i];
+        if (!f.active) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life * 2);
+        const pop = f.isCrit ? 1.2 + Math.sin(f.life * 14) * 0.15 : 1;
+        ctx.font = (f.isCrit ? '900 ' : '700 ') + Math.round(13 * pop) + 'px sans-serif';
+        ctx.fillStyle = f.isCrit ? '#ffe600' : '#ffffff';
+        ctx.strokeStyle = '#000000'; ctx.lineWidth = 3;
+        ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+
+
+      ctx.restore();
+      drawJoystick(joyL, '#00f3ff');
+      if (joyR.active) drawJoystick(joyR, '#ffe600');
+      ctx.restore();
+    }
+
+
+    function drawJoystick(j, color) {
+      if (j.id === null) return;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.globalAlpha = 0.45; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(j.sx, j.sy, 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = color; ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(j.cx, j.cy, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+
+    function readInputs() {
+      if (!game) return;
+      let mx = joyL.id !== null ? joyL.dx : 0;
+      let my = joyL.id !== null ? joyL.dy : 0;
+      if (keysDown.KeyW || keysDown.ArrowUp) my -= 1;
+      if (keysDown.KeyS || keysDown.ArrowDown) my += 1;
+      if (keysDown.KeyA || keysDown.ArrowLeft) mx -= 1;
+      if (keysDown.KeyD || keysDown.ArrowRight) mx += 1;
+      const m = Math.hypot(mx, my);
+      if (m > 1) { mx /= m; my /= m; }
+      game.setInput({
+        moveX: mx, moveY: my,
+        manualAim: manualAimMode && (joyR.id !== null || joyR.active),
+        aimX: joyR.dx, aimY: joyR.dy
+      });
+    }
+
+
+    function loop(ts) {
+      rafId = requestAnimationFrame(loop);
+      const rawDt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      const spd = (saveData && saveData.settings && saveData.settings.speed) || 1;
+      const dt = rawDt * spd;
+      if (shakeMag > 0) shakeMag = Math.max(0, shakeMag - rawDt * 24);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= rawDt; pt.x += pt.vx * rawDt; pt.y += pt.vy * rawDt;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      if (game && !game.state.gameOver && !game.state.paused) {
+        if (game.state.pendingChoices) {
+          showChoiceModal();
+        } else {
+          readInputs();
+          game.step(dt);
+          const st = game.state, p = st.player;
+          if (p.hp < prevHp - 0.5) {
+            shakeMag = Math.min(12, shakeMag + 7);
+            spawnParticles(p.x, p.y, '#ff2a85', 10, 140);
+            sfx('hurt');
+          }
+          if (st.kills > prevKills) {
+            sfx('hit');
+            spawnParticles(p.x + p.aimX * 45, p.y + p.aimY * 45, '#00f3ff', 4, 110);
+          }
+          if (p.level > prevLevel) {
+            sfx('level');
+            spawnParticles(p.x, p.y, '#39ff14', 18, 170);
+          }
+          prevHp = p.hp; prevKills = st.kills; prevLevel = p.level;
+          autoSaveAccum += rawDt;
+          if (autoSaveAccum >= 12) { autoSaveAccum = 0; persistSave(); }
+          if (st.gameOver) handleGameOver();
+        }
+        updateHud();
+      }
+      drawArena(ts / 1000);
+    }
+
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth; viewH = window.innerHeight;
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+
+    function bindTouchAndKeys() {
+      canvas.addEventListener('pointerdown', function(e) {
+        if (!game || game.state.paused || game.state.gameOver || game.state.pendingChoices) return;
+        const isLandscape = viewW > viewH;
+        const isRightAim = isLandscape && manualAimMode && e.clientX > viewW * 0.55;
+        if (isRightAim && joyR.id === null) {
+          joyR.id = e.pointerId; joyR.sx = e.clientX; joyR.sy = e.clientY; joyR.cx = e.clientX; joyR.cy = e.clientY; joyR.active = true;
+        } else if (joyL.id === null) {
+          joyL.id = e.pointerId; joyL.sx = e.clientX; joyL.sy = e.clientY; joyL.cx = e.clientX; joyL.cy = e.clientY; joyL.dx = 0; joyL.dy = 0;
+        }
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', function(e) {
+        if (e.pointerId === joyL.id) {
+          const vx = e.clientX - joyL.sx, vy = e.clientY - joyL.sy, maxR = 46;
+          const d = Math.hypot(vx, vy) || 1, clamped = Math.min(d, maxR);
+          joyL.cx = joyL.sx + (vx / d) * clamped; joyL.cy = joyL.sy + (vy / d) * clamped;
+          joyL.dx = (vx / d) * (clamped / maxR); joyL.dy = (vy / d) * (clamped / maxR);
+        } else if (e.pointerId === joyR.id) {
+          const vx = e.clientX - joyR.sx, vy = e.clientY - joyR.sy, maxR = 46;
+          const d = Math.hypot(vx, vy) || 1, clamped = Math.min(d, maxR);
+          joyR.cx = joyR.sx + (vx / d) * clamped; joyR.cy = joyR.sy + (vy / d) * clamped;
+          if (d > 6) { joyR.dx = vx / d; joyR.dy = vy / d; }
+        }
+      });
+      function releasePtr(e) {
+        if (e.pointerId === joyL.id) { joyL.id = null; joyL.dx = 0; joyL.dy = 0; }
+        if (e.pointerId === joyR.id) { joyR.id = null; joyR.active = false; }
+      }
+      canvas.addEventListener('pointerup', releasePtr);
+      canvas.addEventListener('pointercancel', releasePtr);
+
+
+      window.addEventListener('keydown', function(e) {
+        keysDown[e.code] = true;
+        if (!game) return;
+        if (e.code === 'Space' && !game.state.paused && !game.state.pendingChoices) {
+          if (game.triggerDash()) { sfx('dash'); spawnParticles(game.state.player.x, game.state.player.y, '#00f3ff', 10, 150); }
+        } else if ((e.code === 'KeyE' || e.code === 'KeyQ') && !game.state.paused && !game.state.pendingChoices) {
+          if (game.triggerUltimate()) { sfx('ult'); shakeMag = 10; spawnParticles(game.state.player.x, game.state.player.y, '#ff2a85', 22, 220); }
+        } else if (e.code === 'KeyP' || e.code === 'Escape') {
+          if (!game.state.gameOver && !game.state.pendingChoices) togglePause();
+        } else if (game.state.pendingChoices && (e.key === '1' || e.key === '2' || e.key === '3')) {
+          const idx = Number(e.key) - 1;
+          if (idx < game.state.pendingChoices.length) {
+            game.pickChoice(idx); renderedChoiceKey = ''; choiceModal.classList.remove('active'); persistSave();
+          }
+        }
+      });
+      window.addEventListener('keyup', function(e) { keysDown[e.code] = false; });
+    }
+
+
+    function togglePause() {
+      if (!game || game.state.gameOver) return;
+      game.state.paused = !game.state.paused;
+      pauseModal.classList.toggle('active', game.state.paused);
+      if (game.state.paused) persistSave();
+    }
+
+
+    function returnToHangar() {
+      if (game && !game.state.gameOver) persistSave();
+      game = null;
+      hudLayer.style.display = 'none';
+      pauseModal.classList.remove('active');
+      settingsModal.classList.remove('active');
+      gameoverModal.classList.remove('active');
+      choiceModal.classList.remove('active');
+      document.getElementById('btn-abort-run').style.display = 'none';
+      renderHangar();
+      titleScreen.classList.add('active');
+    }
+
+
+    function syncSettingsUi() {
+      document.getElementById('btn-toggle-mute').textContent = saveData.settings.muted ? '已靜音' : '開啟';
+      document.getElementById('btn-toggle-speed').textContent = (saveData.settings.speed || 1).toFixed(1) + 'x';
+    }
+
+
+    function bindUiButtons() {
+      document.getElementById('btn-start').addEventListener('click', function() { sfx('click'); startRun(null); });
+      document.getElementById('btn-resume-run').addEventListener('click', function() { sfx('click'); if (saveData.activeRun) startRun(saveData.activeRun); });
+      document.getElementById('btn-talents').addEventListener('click', function() { sfx('click'); renderTalents(); talentModal.classList.add('active'); });
+      document.getElementById('btn-close-talents').addEventListener('click', function() { sfx('click'); talentModal.classList.remove('active'); });
+      document.getElementById('btn-settings-title').addEventListener('click', function() { sfx('click'); syncSettingsUi(); settingsModal.classList.add('active'); });
+      document.getElementById('btn-settings-hud').addEventListener('click', function() {
+        sfx('click'); if (game) game.state.paused = true; syncSettingsUi(); settingsModal.classList.add('active');
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', function() {
+        sfx('click'); settingsModal.classList.remove('active');
+        if (game && !pauseModal.classList.contains('active')) game.state.paused = false;
+      });
+      document.getElementById('btn-toggle-mute').addEventListener('click', function() {
+        saveData.settings.muted = !saveData.settings.muted; syncSettingsUi(); persistSave();
+      });
+      document.getElementById('btn-toggle-speed').addEventListener('click', function() {
+        saveData.settings.speed = saveData.settings.speed >= 1.5 ? 1 : 1.5; syncSettingsUi(); persistSave();
+      });
+      document.getElementById('btn-abort-run').addEventListener('click', function() { sfx('click'); returnToHangar(); });
+      document.getElementById('btn-pause').addEventListener('click', function() { sfx('click'); togglePause(); });
+      document.getElementById('btn-unpause').addEventListener('click', function() { sfx('click'); togglePause(); });
+      document.getElementById('btn-quit-hangar').addEventListener('click', function() { sfx('click'); returnToHangar(); });
+      document.getElementById('btn-retry').addEventListener('click', function() { sfx('click'); startRun(null); });
+      document.getElementById('btn-go-hangar').addEventListener('click', function() { sfx('click'); returnToHangar(); });
+
+
+      document.getElementById('btn-dash').addEventListener('pointerdown', function(e) {
+        e.stopPropagation();
+        if (game && game.triggerDash()) { sfx('dash'); spawnParticles(game.state.player.x, game.state.player.y, '#00f3ff', 10, 150); }
+      });
+      document.getElementById('btn-ult').addEventListener('pointerdown', function(e) {
+        e.stopPropagation();
+        if (game && game.triggerUltimate()) { sfx('ult'); shakeMag = 10; spawnParticles(game.state.player.x, game.state.player.y, '#ff2a85', 22, 220); }
+      });
+      document.getElementById('btn-aim-mode').addEventListener('pointerdown', function(e) {
+        e.stopPropagation(); sfx('click');
+        manualAimMode = !manualAimMode;
+        this.innerHTML = (manualAimMode ? '手動' : '自動') + '<small>瞄準</small>';
+      });
+    }
+
+
+    document.addEventListener('DOMContentLoaded', async function() {
+      resize();
+      window.addEventListener('resize', resize);
+      const bridge = window.RL_BRIDGE;
+      const drainResult = bridge ? bridge.drainParts(GAME_ID, SCHEMA_VER, REQUIRED_PARTS) : { accepted: {}, rejected: [], missing: REQUIRED_PARTS, isComplete: false };
+      if (bridge && !drainResult.isComplete) bridge.showPackWarningBadge(drainResult);
+      const acceptedParts = drainResult.accepted || {};
+      content = window.SURVIVOR_CORE.resolveContent({ isComplete: drainResult.isComplete, accepted: acceptedParts });
+      saveData = bridge ? bridge.load(GAME_ID, defaultSave()) : defaultSave();
+      if (!saveData.meta) saveData.meta = { talents: {}, unlockedMechs: ['m01'], selectedMech: 'm01' };
+      if (!saveData.settings) saveData.settings = { muted: false, speed: 1 };
+
+
+      if (bridge) {
+        bridge.renderBackButton({ gameId: GAME_ID, getState: buildSaveState, hubPath: '../../index.html' });
+        bridge.bindAutoSave(GAME_ID, buildSaveState);
+        bridge.unlockAudio(getAudioCtx);
+      }
+      if (window.RL_ASSETS && typeof window.RL_ASSETS.create === 'function') {
+        assets = window.RL_ASSETS.create(GAME_ID);
+        try { await assets.preload(); } catch (err) { /* 靜默回退程序繪圖 */ }
+        applyArtThemes();
+      }
+      bindTouchAndKeys();
+      bindUiButtons();
+      renderHangar();
+      rafId = requestAnimationFrame(loop);
+    });
+  })();
+  </script>
 </body>
 </html>

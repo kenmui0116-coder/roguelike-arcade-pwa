@@ -1,6 +1,6 @@
 {
-  "hubVersion": "0.2.0",
-  "updatedAt": "2026-12-16T10:36:00Z",
+  "hubVersion": "0.3.0",
+  "updatedAt": "2026-12-16T11:10:00Z",
   "games": [
     {
       "id": "survivor",
@@ -14,8 +14,8 @@
       "accentAlt": "#e879f9",
       "cover": "./assets/hub/survivor.webp",
       "path": "./games/survivor/index.html",
-      "status": "expanding",
-      "statusLabel": "引擎核心完成（S02–S05 衝刺中）",
+      "status": "live_v1",
+      "statusLabel": "正式版 v1.0（已上線）",
       "steps": "S01–S05",
       "highlights": [
         "不限時長無盡生存衝紀錄",
