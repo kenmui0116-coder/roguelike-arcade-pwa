@@ -1,0 +1,95 @@
+{
+  "gameId": "backpack",
+  "schemaVersion": 1,
+  "triggers": [
+    "onBattleStart",
+    "onCooldown",
+    "onHit",
+    "onDamaged",
+    "onHpBelowPct",
+    "onStarItemTrigger",
+    "onShopEnter",
+    "onRoundWin"
+  ],
+  "effects": {
+    "dealDamage": {
+      "amount": "number[0,1e6]",
+      "critBonus": "number[0,5]",
+      "ignoreBlock": "boolean"
+    },
+    "gainBlock": {
+      "amount": "number[0,1e6]"
+    },
+    "heal": {
+      "amount": "number[0,1e6]"
+    },
+    "gainStamina": {
+      "amount": "number[0,10]"
+    },
+    "applyBuff": {
+      "stat": "enum",
+      "stacks": "number[0,1000]"
+    },
+    "applyDebuff": {
+      "stat": "enum",
+      "stacks": "number[0,1000]"
+    },
+    "cleanseDebuff": {
+      "stat": "enum",
+      "stacks": "number[0,1000]"
+    },
+    "stealBuff": {
+      "stat": "enum",
+      "stacks": "number[0,1000]"
+    },
+    "speedUpStarred": {
+      "pct": "number[0,2]"
+    },
+    "boostStarredDamage": {
+      "amount": "number[0,1000]"
+    },
+    "reflectThorns": {
+      "amount": "number[0,1e6]"
+    },
+    "grantGold": {
+      "amount": "number[0,1000]"
+    },
+    "triggerStarredAgain": {
+      "chance": "number[0,1]",
+      "maxTriggers": "number[1,5]"
+    },
+    "custom": {
+      "key": "enum"
+    }
+  },
+  "stats": [
+    "maxHp",
+    "staminaRegen",
+    "block",
+    "poison",
+    "burn",
+    "cold",
+    "regen",
+    "heat",
+    "vamp",
+    "thorns",
+    "luck",
+    "blind",
+    "empower"
+  ],
+  "quotas": {
+    "classes": 5,
+    "subclasses": 10,
+    "bags": 12,
+    "items": 90,
+    "recipes": 30,
+    "aiBuilds": 15
+  },
+  "customEffects": [
+    "vampDrainConvert",
+    "poisonDoubleOnThreshold",
+    "phoenixRevive",
+    "luckyCritCascade",
+    "frostLockWeapon"
+  ]
+}

@@ -1,23 +1,1002 @@
+
+
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>十二王紀元｜建置中</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>十二王紀元｜Twelve Crowns</title>
+  <script>
+
+
+    window.__RL_PART_QUEUE__ = window.__RL_PART_QUEUE__ || Object.create(null);
+    window.RL_REGISTER = window.RL_REGISTER || function(g, p, d) {
+      (window.__RL_PART_QUEUE__[g] = window.__RL_PART_QUEUE__[g] || Object.create(null))[p] = d;
+    };
+  </script>
+  <script defer src="../../shared/hub-bridge.js"></script>
+  <script defer src="./engine-core.js"></script>
+  <script defer src="./data-kings-a.js"></script>
+  <script defer src="./data-kings-b.js"></script>
+  <script defer src="./data-kings-c.js"></script>
+  <script defer src="./data-kings-d.js"></script>
+  <script defer src="./data-meta.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px; background:#080c14; color:#f8fafc; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif; }
-    .card { max-width:440px; width:100%; padding:24px; border-radius:20px; background:#0f172a; border:1px solid rgba(251,191,36,0.35); text-align:center; }
-    h1 { margin:0 0 8px; font-size:22px; color:#fbbf24; }
-    p { margin:0 0 18px; font-size:14px; color:#cbd5e1; line-height:1.6; }
-    a { display:inline-block; padding:10px 18px; border-radius:12px; background:linear-gradient(135deg,#eab308,#9333ea); color:#fff; text-decoration:none; font-weight:700; }
+    :root {
+      --bg: #110d0a;
+      --panel: #1f1712;
+      --panel-2: #2b2018;
+      --gold: #e5b94c;
+      --gold-dim: #9a7728;
+      --crimson: #c93838;
+      --emerald: #2ea043;
+      --text: #f5ebd6;
+      --muted: #b8a68a;
+      --border: #5a4326;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    #app {
+      width: 100%; height: 100dvh; display: flex; flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .hidden { display: none !important; }
+    button {
+      font-family: inherit; cursor: pointer; border: 1px solid var(--border);
+      background: linear-gradient(180deg, #3a2b1d, #241a12); color: var(--text);
+      border-radius: 10px; min-height: 44px; padding: 8px 14px; font-size: 14px; font-weight: 700;
+      transition: transform 0.08s, border-color 0.15s;
+    }
+    button:active { transform: scale(0.96); }
+    button.primary {
+      background: linear-gradient(180deg, #d4a02c, #8f6414); color: #160f08; border-color: #f6d57a;
+    }
+    button.danger { background: linear-gradient(180deg, #b83232, #7a1c1c); border-color: #f06565; }
+    button:disabled { opacity: 0.45; pointer-events: none; }
+
+
+    /* Title Screen */
+    #titleScreen {
+      position: relative; flex: 1; display: flex; flex-direction: column; overflow-y: auto;
+      touch-action: pan-y; -webkit-overflow-scrolling: touch;
+      padding: 58px 16px 20px; background-size: cover; background-position: center;
+    }
+    #titleScreen::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 20%, rgba(229,185,76,0.14), rgba(17,13,10,0.88) 70%);
+    }
+    .title-inner { position: relative; z-index: 2; max-width: 920px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .hero-banner {
+      text-align: center; padding: 16px; border: 1px solid var(--gold-dim); border-radius: 14px;
+      background: rgba(25,18,13,0.82); box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .hero-banner h1 { margin: 0; font-size: 28px; color: var(--gold); letter-spacing: 2px; }
+    .hero-banner p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .king-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .king-card {
+      background: rgba(36,26,18,0.9); border: 2px solid var(--border); border-radius: 12px;
+      padding: 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .king-card.selected { border-color: var(--gold); box-shadow: 0 0 14px rgba(229,185,76,0.45); background: #332417; }
+    .king-avatar {
+      width: 56px; height: 56px; border-radius: 10px; border: 2px solid var(--gold-dim);
+      display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900;
+      background-size: cover; background-position: center;
+    }
+    .king-name { font-size: 14px; font-weight: 800; color: var(--text); }
+    .king-sub { font-size: 12px; color: var(--muted); }
+    .king-detail-box {
+      background: rgba(31,23,18,0.92); border: 1px solid var(--gold-dim); border-radius: 12px; padding: 12px;
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+    }
+    .title-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
+
+    /* Game Screen */
+    #gameScreen { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .hud-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 6px 10px 6px 96px; background: var(--panel); border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 700; min-height: 48px;
+    }
+    .hud-stats { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; }
+    .pill.gold { color: var(--gold); border-color: var(--gold-dim); }
+    .pill.boss { background: #4a1515; border-color: #ef4444; color: #fecaca; }
+    .hud-controls { display: flex; gap: 6px; align-items: center; }
+    .hud-controls button { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+
+
+    .play-layout { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .battle-pane {
+      position: relative; flex: 0 0 36%; min-height: 180px; background: #191d14;
+      border-bottom: 2px solid var(--border); overflow: hidden;
+    }
+    #battleCanvas { width: 100%; height: 100%; display: block; }
+    .citadel-bar {
+      position: absolute; bottom: 8px; left: 8px; right: 8px; display: flex;
+      justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .citadel-bar button { pointer-events: auto; min-height: 40px; font-size: 13px; }
+    .battle-status {
+      position: absolute; top: 8px; left: 8px; background: rgba(17,13,10,0.75);
+      border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; font-size: 12px;
+    }
+
+
+    .command-pane {
+      flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+      padding: 8px; gap: 8px;
+    }
+    .grid-section {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      position: relative; min-height: 0;
+    }
+    #territoryGrid {
+      display: grid; gap: 5px; width: min(100%, 340px); aspect-ratio: 1 / 1; max-height: 100%;
+    }
+    .t-cell {
+      position: relative; background: #231b14; border: 1.5px solid #4a3723; border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2px; font-size: 12px; text-align: center; cursor: pointer; overflow: hidden;
+    }
+    .t-cell.has-unit { background: #2f2318; border-color: var(--gold-dim); }
+    .t-cell.preview-valid { border-color: #4ade80; box-shadow: inset 0 0 12px rgba(74,222,128,0.45); }
+    .t-cell.preview-upgrade { border-color: #facc15; box-shadow: inset 0 0 14px rgba(250,204,21,0.55); }
+    .t-cell.preview-invalid { border-color: #ef4444; opacity: 0.65; }
+    .t-cell.preview-aura { border-color: #60a5fa; box-shadow: inset 0 0 12px rgba(96,165,250,0.55); }
+    .cell-icon { width: 26px; height: 26px; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+    .cell-lv { position: absolute; top: 2px; right: 3px; font-size: 10px; color: var(--gold); font-weight: 900; }
+    .cell-cnt { position: absolute; bottom: 2px; left: 3px; font-size: 10px; color: #a7f3d0; font-weight: 800; }
+    .cell-name { font-size: 10px; font-weight: 800; line-height: 1.1; word-break: keep-all; }
+    .cell-aura-tag { position: absolute; top: 2px; left: 2px; font-size: 10px; background: #1d4ed8; color: #fff; padding: 0 3px; border-radius: 4px; }
+
+
+    .draft-section {
+      display: flex; flex-direction: column; gap: 6px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 12px; padding: 8px;
+    }
+    .inspect-strip {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--text); min-height: 38px;
+    }
+    .draft-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .draft-card {
+      background: var(--panel-2); border: 2px solid var(--border); border-radius: 10px;
+      padding: 8px 6px; text-align: left; display: flex; flex-direction: column; gap: 4px; min-height: 76px;
+    }
+    .draft-card.active { border-color: var(--gold); background: #3b2b1a; }
+    .dc-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--gold); }
+    .dc-icon { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
+    .dc-type { font-size: 10px; color: var(--muted); white-space: nowrap; }
+    .dc-desc { font-size: 11px; color: var(--text); line-height: 1.25; }
+
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 50;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: min(100%, 540px); max-height: 85dvh; overflow-y: auto;
+      touch-action: pan-y; -webkit-overflow-scrolling: touch;
+      background: var(--panel); border: 2px solid var(--gold-dim); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-box h2 { margin: 0; color: var(--gold); font-size: 20px; }
+    .offer-list { display: flex; flex-direction: column; gap: 8px; }
+    .offer-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+
+
+    /* iPad Landscape Split */
+    @media (min-width: 820px) and (orientation: landscape) {
+      .play-layout { flex-direction: row-reverse; }
+      .battle-pane { flex: 1 1 56%; height: 100%; border-bottom: none; border-left: 2px solid var(--border); }
+      .command-pane { flex: 0 0 44%; height: 100%; }
+      #territoryGrid { width: min(100%, 360px); }
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>3. 十二王紀元（Twelve Crowns）</h1>
-    <p>排程於 <strong>S10–S16</strong> 建置。<br>12 位國王（84 專屬卡＋12 主堡技）・36 年戰役與外交掠奪・30–45 分鐘深局。</p>
-    <a href="../../index.html">← 返回遊戲大廳</a>
-  </div>
+<div id="app">
+  <section id="titleScreen">
+    <div class="title-inner">
+      <div class="hero-banner">
+        <h1>十二王紀元</h1>
+        <p>油彩紋章十二王 × 16-bit 像素軍團對撞｜36 年戰役與無盡霸業</p>
+      </div>
+      <div id="kingGrid" class="king-grid"></div>
+      <div id="kingDetailBox" class="king-detail-box"></div>
+      <div class="title-actions">
+        <button id="btnContinue" class="primary hidden">繼續上次戰役</button>
+        <button id="btnStart" class="primary">登基開戰（第 1 年）</button>
+        <button id="btnAscension">飛升難度：0</button>
+        <button id="btnTalents">王權天賦</button>
+        <button id="btnSettings">音效設定</button>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="gameScreen" class="hidden">
+    <div class="hud-bar">
+      <div class="hud-stats">
+        <span id="hudYear" class="pill">第 1 / 36 年</span>
+        <span id="hudLives" class="pill">❤ 3</span>
+        <span id="hudGold" class="pill gold">🪙 25</span>
+        <span id="hudEnemies" class="pill">敵王：--</span>
+        <span id="hudEndless" class="pill boss hidden">×1.0 強度</span>
+      </div>
+      <div class="hud-controls">
+        <button id="btnSpeed">1x</button>
+        <button id="btnAutoCast">主堡：自動</button>
+        <button id="btnMute">🔊</button>
+      </div>
+    </div>
+
+
+    <div class="play-layout">
+      <div class="battle-pane">
+        <canvas id="battleCanvas"></canvas>
+        <div id="battleStatus" class="battle-status">備戰階段：點選下方卡牌，再點領地格預覽與放置</div>
+        <div class="citadel-bar">
+          <button id="btnCitadel" class="primary" disabled>主堡技準備中</button>
+          <button id="btnReroll">重抽（10🪙）</button>
+        </div>
+      </div>
+
+
+      <div class="command-pane">
+        <div class="grid-section">
+          <div id="territoryGrid"></div>
+        </div>
+        <div class="draft-section">
+          <div id="inspectStrip" class="inspect-strip">
+            <span id="inspectText">點選下方卡牌查看大字說明與鄰格加成</span>
+            <button id="btnConfirmPlace" class="primary hidden">確認放置</button>
+          </div>
+          <div id="draftCards" class="draft-cards"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div id="modalBox" class="modal-box"></div>
+</div>
+
+
+<script>
+(function () {
+  "use strict";
+  var GAME_ID = "kingdom";
+  var REQUIRED_PARTS = ["kings_a", "kings_b", "kings_c", "kings_d", "meta"];
+  var DEFAULT_SAVE = {
+    schemaVersion: 1,
+    gameVersion: "1.0.0",
+    summary: {
+      bestScore: 0, bestLabel: "尚未遊玩", wins: 0, totalRuns: 0,
+      metaCurrency: 0, unlockedCount: 0, totalUnlockables: 22, hasActiveRun: false, lastPlayedAt: null
+    },
+    meta: { talents: {}, maxAscensionUnlocked: 1 },
+    activeRun: null,
+    settings: { muted: false, speed: 1, autoCast: true }
+  };
+
+
+  var saveData = null;
+  var catalog = null;
+  var assets = null;
+  var runState = null;
+  var selectedKingId = "k01";
+  var selectedAscension = 0;
+  var selectedCardIdx = -1;
+  var previewCell = null;
+  var audioCtx = null;
+  var particles = [];
+  var floatTexts = [];
+  var shakeTime = 0;
+  var animTime = 0;
+  var lastFrameTs = 0;
+
+
+  var el = {};
+
+
+  function getAudioCtx() {
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+    }
+    return audioCtx;
+  }
+
+
+  function playSfx(kind) {
+    if (saveData && saveData.settings && saveData.settings.muted) return;
+    var ctx = getAudioCtx();
+    if (!ctx || ctx.state === "suspended") return;
+    var now = ctx.currentTime;
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    if (kind === "place") {
+      osc.type = "triangle"; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(520, now + 0.1);
+      gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (kind === "citadel") {
+      osc.type = "sawtooth"; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(65, now + 0.35);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      osc.start(now); osc.stop(now + 0.4);
+    } else if (kind === "win") {
+      osc.type = "square"; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554, now + 0.09); osc.frequency.setValueAtTime(659, now + 0.18);
+      gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.start(now); osc.stop(now + 0.36);
+    } else {
+      osc.type = "sine"; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.07);
+      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.start(now); osc.stop(now + 0.1);
+    }
+  }
+
+
+  function getSavePayload() {
+    if (!saveData) return DEFAULT_SAVE;
+    if (runState && runState.phase !== "GAME_OVER") {
+      saveData.activeRun = window.KINGDOM_ENGINE.serializeRun(runState);
+      saveData.summary.hasActiveRun = true;
+      if (runState.year > saveData.summary.bestScore) {
+        saveData.summary.bestScore = runState.year;
+        saveData.summary.bestLabel = "第 " + runState.year + " 年";
+      }
+    } else {
+      saveData.activeRun = null;
+      saveData.summary.hasActiveRun = false;
+    }
+    saveData.summary.lastPlayedAt = new Date().toISOString();
+    return saveData;
+  }
+
+
+  function persist() {
+    if (window.RL_BRIDGE) window.RL_BRIDGE.save(GAME_ID, getSavePayload());
+  }
+
+
+  function renderTitle() {
+    el.titleScreen.classList.remove("hidden");
+    el.gameScreen.classList.add("hidden");
+    var titleBg = assets && assets.getUrl("ui", "title");
+    if (titleBg) el.titleScreen.style.backgroundImage = "url('" + titleBg + "')";
+
+
+    el.btnContinue.classList.toggle("hidden", !saveData.activeRun);
+    el.btnAscension.textContent = "飛升難度：" + selectedAscension;
+    el.kingGrid.innerHTML = "";
+    catalog.kings.forEach(function (k) {
+      var card = document.createElement("div");
+      card.className = "king-card" + (k.id === selectedKingId ? " selected" : "");
+      var avUrl = assets && assets.getUrl("sprites", k.spriteKey);
+      var avStyle = avUrl ? "background-image:url('" + avUrl + "')" : "background:" + (k.color || "#8f6414");
+      card.innerHTML =
+        "<div class='king-avatar' style=\"" + avStyle + "\">" + (avUrl ? "" : k.name.slice(0, 1)) + "</div>" +
+        "<div class='king-name'>" + k.name + "</div>" +
+        "<div class='king-sub'>" + (k.title || "王者") + "</div>";
+      card.addEventListener("click", function () {
+        selectedKingId = k.id;
+        playSfx("click");
+        renderTitle();
+      });
+      el.kingGrid.appendChild(card);
+    });
+
+
+    var king = catalog.kingById[selectedKingId] || catalog.kings[0];
+    el.kingDetailBox.innerHTML =
+      "<div><strong style='color:var(--gold);font-size:16px;'>" + king.name + " · " + (king.title || "") + "</strong>" +
+      "<div style='font-size:13px;color:var(--muted);margin-top:4px;'>" + king.desc + "</div>" +
+      "<div style='font-size:13px;margin-top:4px;'>主堡主動技：<strong style='color:#fde68a;'>" + (king.citadelSkill ? king.citadelSkill.name : "--") + "</strong> — " + (king.citadelSkill ? king.citadelSkill.desc : "") + "</div></div>" +
+      "<div class='pill gold'>王權幣：" + (saveData.summary.metaCurrency || 0) + "</div>";
+  }
+
+
+  function startNewRun() {
+    saveData.summary.totalRuns = (saveData.summary.totalRuns || 0) + 1;
+    runState = window.KINGDOM_ENGINE.createRun({
+      catalog: catalog,
+      kingId: selectedKingId,
+      ascension: selectedAscension,
+      metaTalentRanks: (saveData.meta && saveData.meta.talents) || {}
+    });
+    selectedCardIdx = -1;
+    previewCell = null;
+    persist();
+    enterGameScreen();
+  }
+
+
+  function continueSavedRun() {
+    runState = window.KINGDOM_ENGINE.deserializeRun(saveData.activeRun, catalog, (saveData.meta && saveData.meta.talents) || {});
+    if (!runState) { startNewRun(); return; }
+    selectedCardIdx = -1;
+    previewCell = null;
+    enterGameScreen();
+  }
+
+
+  function enterGameScreen() {
+    el.titleScreen.classList.add("hidden");
+    el.gameScreen.classList.remove("hidden");
+    resizeCanvas();
+    syncUI();
+  }
+
+
+  function syncUI() {
+    if (!runState) return;
+    el.hudYear.textContent = runState.year > 36 ? "無盡 第 " + runState.year + " 年" : "第 " + runState.year + " / 36 年";
+    el.hudYear.className = "pill" + (runState.year % 6 === 0 ? " boss" : "");
+    el.hudLives.textContent = "❤ " + runState.lives;
+    el.hudGold.textContent = "🪙 " + runState.gold;
+    var enemyNames = runState.enemyKingIds.map(function (id) {
+      var k = catalog.kingById[id];
+      return k ? k.name : id;
+    }).join(" / ");
+    el.hudEnemies.textContent = "敵王：" + enemyNames;
+
+
+    var endlessM = window.KINGDOM_ENGINE.getEndlessMultiplier(runState);
+    if (runState.year > 36) {
+      el.hudEndless.classList.remove("hidden");
+      el.hudEndless.textContent = "×" + endlessM.toFixed(1) + " 強度";
+    } else {
+      el.hudEndless.classList.add("hidden");
+    }
+
+
+    el.btnSpeed.textContent = (saveData.settings.speed || 1) + "x";
+    el.btnAutoCast.textContent = saveData.settings.autoCast ? "主堡：自動" : "主堡：手動";
+    el.btnMute.textContent = saveData.settings.muted ? "🔇" : "🔊";
+    el.btnReroll.disabled = runState.phase !== "BUILD" || runState.gold < 10;
+
+
+    renderGrid();
+    renderDraft();
+
+
+    if (runState.phase === "MARKET") openMarketModal();
+    else if (runState.phase === "DIPLOMACY") openDiplomacyModal();
+    else if (runState.phase === "GAME_OVER") openGameOverModal();
+    else closeModal();
+  }
+
+
+  function renderGrid() {
+    var sz = runState.gridSize;
+    el.territoryGrid.style.gridTemplateColumns = "repeat(" + sz + ", 1fr)";
+    el.territoryGrid.innerHTML = "";
+    var cardId = selectedCardIdx >= 0 ? runState.draftChoices[selectedCardIdx] : null;
+    var preview = (cardId && previewCell) ? window.KINGDOM_ENGINE.previewPlacement(runState, cardId, previewCell.r, previewCell.c) : null;
+    var auraMap = Object.create(null);
+    if (preview && preview.affectedCells) {
+      preview.affectedCells.forEach(function (ac) {
+        auraMap[ac.r + "," + ac.c] = ac.label;
+      });
+    }
+
+
+    for (var r = 0; r < sz; r++) {
+      for (var c = 0; c < sz; c++) {
+        (function (rr, cc) {
+          var cell = document.createElement("div");
+          var tile = runState.grid[rr][cc];
+          cell.className = "t-cell" + (tile ? " has-unit" : "");
+          if (previewCell && previewCell.r === rr && previewCell.c === cc && preview) {
+            cell.classList.add(preview.valid ? (preview.mode === "upgrade" ? "preview-upgrade" : "preview-valid") : "preview-invalid");
+          } else if (auraMap[rr + "," + cc]) {
+            cell.classList.add("preview-aura");
+          }
+          if (tile) {
+            var card = catalog.cardById[tile.cardId];
+            var st = window.KINGDOM_ENGINE.computeTileStats(runState, rr, cc);
+            var cellIconUrl = card && assets && assets.getUrl("sprites", card.spriteKey);
+            cell.innerHTML =
+              "<span class='cell-lv'>★" + tile.level + "</span>" +
+              (cellIconUrl ? "<img class='cell-icon' src='" + cellIconUrl + "' alt=''>" : "") +
+              "<span class='cell-name'>" + (card ? card.name : tile.cardId) + "</span>" +
+              (st && st.count > 0 ? "<span class='cell-cnt'>×" + st.count + "</span>" : "");
+          } else {
+            cell.innerHTML = "<span style='color:#6b553b;font-size:11px;'>空地</span>";
+          }
+          if (auraMap[rr + "," + cc]) {
+            cell.innerHTML += "<span class='cell-aura-tag'>" + auraMap[rr + "," + cc] + "</span>";
+          }
+          cell.addEventListener("click", function () {
+            onGridCellTap(rr, cc);
+          });
+          el.territoryGrid.appendChild(cell);
+        })(r, c);
+      }
+    }
+  }
+
+
+  function onGridCellTap(r, c) {
+    if (!runState) return;
+    if (runState.phase !== "BUILD") return;
+    if (selectedCardIdx < 0) {
+      var tile = runState.grid[r][c];
+      if (tile) {
+        var card = catalog.cardById[tile.cardId];
+        var st = window.KINGDOM_ENGINE.computeTileStats(runState, r, c);
+        el.inspectText.textContent = (card ? card.name : "") + " Lv." + tile.level + "｜血 " + st.hp + " 攻 " + st.atk + " 速 " + st.atkSpeed + (st.count ? " 兵 " + st.count : "");
+      }
+      return;
+    }
+    var cardId = runState.draftChoices[selectedCardIdx];
+    previewCell = { r: r, c: c };
+    var pv = window.KINGDOM_ENGINE.previewPlacement(runState, cardId, r, c);
+    el.inspectText.textContent = pv.valid
+      ? pv.reason + (pv.affectedCells.length ? "（連動 " + pv.affectedCells.length + " 格）" : "")
+      : "無法放置：" + pv.reason;
+    el.btnConfirmPlace.classList.toggle("hidden", !pv.valid);
+    playSfx("click");
+    renderGrid();
+  }
+
+
+  function renderDraft() {
+    el.draftCards.innerHTML = "";
+    if (runState.phase !== "BUILD") {
+      el.inspectText.textContent = runState.phase === "BATTLE"
+        ? "第 " + runState.year + " 年交戰中！對手：" + (runState.battle ? runState.battle.enemyKingName : "")
+        : "事件處理中…";
+      el.btnConfirmPlace.classList.add("hidden");
+      return;
+    }
+    var typeLabel = { unit: "兵種", building: "光環建築", tower: "防禦塔", spell: "即時法術" };
+    runState.draftChoices.forEach(function (cardId, idx) {
+      var card = catalog.cardById[cardId];
+      if (!card) return;
+      var div = document.createElement("button");
+      div.className = "draft-card" + (idx === selectedCardIdx ? " active" : "");
+      var dcIconUrl = assets && assets.getUrl("sprites", card.spriteKey);
+      div.innerHTML =
+        "<div class='dc-head'><span style='display:flex;align-items:center;gap:4px;'>" +
+        (dcIconUrl ? "<img class='dc-icon' src='" + dcIconUrl + "' alt=''>" : "") +
+        "<span>" + card.name + "</span></span><span class='dc-type'>" + (typeLabel[card.type] || card.type) + "</span></div>" +
+        "<div class='dc-desc'>" + card.desc + "</div>";
+      div.addEventListener("click", function () {
+        selectedCardIdx = idx;
+        previewCell = null;
+        el.btnConfirmPlace.classList.add("hidden");
+        el.inspectText.textContent = "已選【" + card.name + "】：" + card.desc + "（請點領地格預覽）";
+        playSfx("click");
+        renderDraft();
+        renderGrid();
+      });
+      el.draftCards.appendChild(div);
+    });
+  }
+
+
+  function confirmPlace() {
+    if (!runState || selectedCardIdx < 0 || !previewCell) return;
+    var res = window.KINGDOM_ENGINE.placeCard(runState, selectedCardIdx, previewCell.r, previewCell.c);
+    if (res.ok) {
+      playSfx("place");
+      selectedCardIdx = -1;
+      previewCell = null;
+      el.btnConfirmPlace.classList.add("hidden");
+      persist();
+      syncUI();
+    }
+  }
+
+
+  function openMarketModal() {
+    el.modalBackdrop.classList.remove("hidden");
+    var html = "<h2>黑市商人（第 " + runState.year + " 年）</h2><div style='color:var(--gold);font-weight:700;'>持有金幣：🪙 " + runState.gold + "</div><div class='offer-list'>";
+    runState.marketOffers.forEach(function (of, idx) {
+      html += "<div class='offer-row'><div><strong>" + of.name + "</strong><div style='font-size:12px;color:var(--muted);'>" + of.desc + "</div></div>" +
+        "<button data-mkt='" + idx + "' " + (of.bought || runState.gold < of.cost ? "disabled" : "") + ">" + (of.bought ? "已購" : of.cost + "🪙") + "</button></div>";
+    });
+    html += "</div><button id='btnCloseMkt' class='primary'>離開黑市，進入建設</button>";
+    el.modalBox.innerHTML = html;
+    el.modalBox.querySelectorAll("[data-mkt]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (window.KINGDOM_ENGINE.buyMarketOffer(runState, Number(btn.getAttribute("data-mkt")))) {
+          playSfx("place");
+          persist();
+          syncUI();
+        }
+      });
+    });
+    document.getElementById("btnCloseMkt").addEventListener("click", function () {
+      window.KINGDOM_ENGINE.closeMarket(runState);
+      persist();
+      syncUI();
+    });
+  }
+
+
+  function openDiplomacyModal() {
+    el.modalBackdrop.classList.remove("hidden");
+    var html = "<h2>諸王外交會議（第 " + runState.year + " 年）</h2><div class='offer-list'>";
+    runState.diplomacyOptions.forEach(function (opt, idx) {
+      html += "<div class='offer-row'><div><strong>" + opt.title + "</strong><div style='font-size:12px;color:var(--muted);'>" + opt.desc + "</div></div>" +
+        "<button class='primary' data-dip='" + idx + "'>執行</button></div>";
+    });
+    html += "</div>";
+    el.modalBox.innerHTML = html;
+    el.modalBox.querySelectorAll("[data-dip]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        window.KINGDOM_ENGINE.chooseDiplomacy(runState, Number(btn.getAttribute("data-dip")));
+        playSfx("win");
+        persist();
+        syncUI();
+      });
+    });
+  }
+
+
+  function openGameOverModal() {
+    saveData.summary.metaCurrency = (saveData.summary.metaCurrency || 0) + (runState.metaReward || 0);
+    if (runState.campaignCleared) {
+      saveData.summary.wins = (saveData.summary.wins || 0) + 1;
+      saveData.meta.maxAscensionUnlocked = Math.min(10, Math.max(saveData.meta.maxAscensionUnlocked || 1, runState.ascension + 1));
+    }
+    saveData.activeRun = null;
+    saveData.summary.hasActiveRun = false;
+    persist();
+
+
+    el.modalBackdrop.classList.remove("hidden");
+    el.modalBox.innerHTML =
+      "<h2>" + (runState.campaignCleared ? "霸業留名！" : "王國陷落") + "</h2>" +
+      "<div>存活年份：第 " + runState.year + " 年｜最高單擊傷害：" + runState.maxSingleHit + "</div>" +
+      "<div style='color:var(--gold);font-weight:800;'>獲得王權幣：+" + runState.metaReward + "</div>" +
+      "<button id='btnBackTitle' class='primary'>返回十二王大殿</button>";
+    document.getElementById("btnBackTitle").addEventListener("click", function () {
+      closeModal();
+      runState = null;
+      renderTitle();
+    });
+  }
+
+
+  function openTalentsModal() {
+    el.modalBackdrop.classList.remove("hidden");
+    var html = "<h2>局外王權天賦</h2><div style='color:var(--gold);font-weight:700;'>持有王權幣：" + (saveData.summary.metaCurrency || 0) + "</div><div class='offer-list'>";
+    catalog.metaTalents.forEach(function (t) {
+      var rk = (saveData.meta.talents && saveData.meta.talents[t.id]) || 0;
+      var cost = (t.cost || 20) * (rk + 1);
+      html += "<div class='offer-row'><div><strong>" + t.name + "（Lv." + rk + "/" + (t.maxRank || 5) + "）</strong>" +
+        "<div style='font-size:12px;color:var(--muted);'>" + t.desc + "</div></div>" +
+        "<button data-tal='" + t.id + "' data-cost='" + cost + "' " + (rk >= (t.maxRank || 5) || (saveData.summary.metaCurrency || 0) < cost ? "disabled" : "") + ">" +
+        (rk >= (t.maxRank || 5) ? "已滿" : cost + " 幣") + "</button></div>";
+    });
+    html += "</div><button id='btnCloseModal' class='primary'>關閉</button>";
+    el.modalBox.innerHTML = html;
+    el.modalBox.querySelectorAll("[data-tal]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var id = btn.getAttribute("data-tal");
+        var c = Number(btn.getAttribute("data-cost"));
+        if ((saveData.summary.metaCurrency || 0) >= c) {
+          saveData.summary.metaCurrency -= c;
+          saveData.meta.talents[id] = ((saveData.meta.talents[id]) || 0) + 1;
+          playSfx("win");
+          persist();
+          openTalentsModal();
+        }
+      });
+    });
+    document.getElementById("btnCloseModal").addEventListener("click", function () { closeModal(); renderTitle(); });
+  }
+
+
+  function openSettingsModal() {
+    el.modalBackdrop.classList.remove("hidden");
+    el.modalBox.innerHTML =
+      "<h2>音效與觸控設定</h2>" +
+      "<p style='font-size:13px;color:var(--muted);margin:0;'>提示：iPhone 開啟側面靜音掣會令音效靜音。</p>" +
+      "<button id='btnToggleMuteModal'>" + (saveData.settings.muted ? "目前：已靜音（點擊開啟）" : "目前：音效開啟（點擊靜音）") + "</button>" +
+      "<button id='btnCloseSet' class='primary'>關閉</button>";
+    document.getElementById("btnToggleMuteModal").addEventListener("click", function () {
+      saveData.settings.muted = !saveData.settings.muted;
+      persist();
+      openSettingsModal();
+    });
+    document.getElementById("btnCloseSet").addEventListener("click", closeModal);
+  }
+
+
+  function closeModal() { el.modalBackdrop.classList.add("hidden"); }
+
+
+  function resizeCanvas() {
+    var rect = el.battleCanvas.parentElement.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    el.battleCanvas.width = Math.max(320, Math.floor(rect.width * dpr));
+    el.battleCanvas.height = Math.max(160, Math.floor(rect.height * dpr));
+  }
+
+
+  function drawBattle(ctx, w, h) {
+    ctx.save();
+    if (shakeTime > 0) {
+      ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6);
+    }
+    var bgDrawn = assets && assets.drawBackground(ctx, "main", w, h, 1);
+    if (!bgDrawn) {
+      var grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#24301f");
+      grad.addColorStop(1, "#182115");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,0.05)";
+      for (var gx = 0; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+      for (var gy = 0; gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+    }
+
+
+    if (!runState || !runState.battle) {
+      ctx.fillStyle = "rgba(245,235,214,0.85)";
+      ctx.font = "bold 16px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("王城備戰中 — 放置卡牌後大軍立即出征", w * 0.5, h * 0.5);
+      ctx.restore();
+      return;
+    }
+
+
+    var sx = w / window.KINGDOM_ENGINE.ARENA_W;
+    var sy = h / window.KINGDOM_ENGINE.ARENA_H;
+    var actors = runState.battle.actors;
+    for (var i = 0; i < actors.length; i++) {
+      var a = actors[i];
+      if (a.hp <= 0) continue;
+      var px = a.x * sx;
+      var py = a.y * sy;
+      var sz = Math.max(14, (a.isBoss ? 44 : (a.isTower ? 30 : 20)) * a.scale * Math.min(sx, sy) * 1.4);
+
+
+      var drawn = assets && assets.drawSprite(ctx, a.spriteKey, px, py, sz, {
+        time: animTime, bob: !a.isTower, breathe: true, flipX: a.side === "enemy", hitFlash: a.hitFlash > 0
+      });
+      if (!drawn) {
+        ctx.fillStyle = a.hitFlash > 0 ? "#ffffff" : (a.side === "player" ? "#3b82f6" : (a.isBoss ? "#f59e0b" : "#ef4444"));
+        ctx.fillRect(px - sz * 0.4, py - sz * 0.45, sz * 0.8, sz * 0.85);
+        ctx.strokeStyle = a.side === "player" ? "#fde68a" : "#450a0a";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px - sz * 0.4, py - sz * 0.45, sz * 0.8, sz * 0.85);
+      }
+
+
+      var hpPct = Math.max(0, Math.min(1, a.hp / a.maxHp));
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(px - sz * 0.45, py - sz * 0.65, sz * 0.9, 4);
+      ctx.fillStyle = a.side === "player" ? "#4ade80" : "#f87171";
+      ctx.fillRect(px - sz * 0.45, py - sz * 0.65, sz * 0.9 * hpPct, 4);
+
+
+      if (a.clusterSize > 1.1) {
+        ctx.fillStyle = "#fde68a";
+        ctx.font = "bold 10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("×" + Math.round(a.clusterSize), px, py + sz * 0.68);
+      }
+    }
+
+
+    for (var p = particles.length - 1; p >= 0; p--) {
+      var pt = particles[p];
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x * sx, pt.y * sy, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+
+    for (var f = floatTexts.length - 1; f >= 0; f--) {
+      var ft = floatTexts[f];
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = ft.color;
+      ctx.font = ft.big ? "bold 15px sans-serif" : "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(ft.text, ft.x * sx, ft.y * sy);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+
+  function consumeBattleEvents() {
+    if (!runState || !runState.battle) return;
+    var evs = runState.battle.events;
+    while (evs.length > 0) {
+      var ev = evs.shift();
+      if (ev.type === "aoe") {
+        shakeTime = 0.22;
+        playSfx("citadel");
+        for (var i = 0; i < 14; i++) {
+          particles.push({ x: ev.x, y: ev.y, vx: (Math.random() - 0.5) * 180, vy: (Math.random() - 0.5) * 180, r: 4, color: ev.color || "#fbbf24", life: 0.45, maxLife: 0.45 });
+        }
+        floatTexts.push({ x: ev.x, y: ev.y - 20, text: ev.tag || "轟擊!", color: "#fde68a", big: true, life: 0.9, maxLife: 0.9 });
+      } else if (ev.type === "crit") {
+        floatTexts.push({ x: ev.x, y: ev.y, text: ev.val + "!", color: "#facc15", big: true, life: 0.65, maxLife: 0.65 });
+      } else if (ev.type === "heal") {
+        floatTexts.push({ x: ev.x, y: ev.y, text: "+" + ev.val, color: "#4ade80", big: false, life: 0.65, maxLife: 0.65 });
+      }
+    }
+  }
+
+
+  function loop(ts) {
+    var dt = lastFrameTs ? Math.min(0.05, (ts - lastFrameTs) / 1000) : 0.016;
+    lastFrameTs = ts;
+    animTime += dt;
+    if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+
+    for (var p = particles.length - 1; p >= 0; p--) {
+      particles[p].x += particles[p].vx * dt;
+      particles[p].y += particles[p].vy * dt;
+      particles[p].life -= dt;
+      if (particles[p].life <= 0) particles.splice(p, 1);
+    }
+    for (var f = floatTexts.length - 1; f >= 0; f--) {
+      floatTexts[f].y -= 28 * dt;
+      floatTexts[f].life -= dt;
+      if (floatTexts[f].life <= 0) floatTexts.splice(f, 1);
+    }
+
+
+    if (runState && runState.phase === "BATTLE" && runState.battle) {
+      var spd = (saveData && saveData.settings && saveData.settings.speed) || 1;
+      for (var s = 0; s < spd; s++) {
+        if (runState.phase !== "BATTLE") break;
+        window.KINGDOM_ENGINE.stepBattle(runState, dt, Boolean(saveData.settings.autoCast));
+      }
+      consumeBattleEvents();
+      var king = catalog.kingById[runState.playerKingId];
+      var cd = runState.battle.citadelCd;
+      el.btnCitadel.disabled = cd > 0;
+      el.btnCitadel.textContent = cd > 0
+        ? (king.citadelSkill ? king.citadelSkill.name : "主堡技") + " (" + cd.toFixed(1) + "s)"
+        : "施放：" + (king.citadelSkill ? king.citadelSkill.name : "主堡技");
+      el.battleStatus.textContent = "第 " + runState.year + " 年對決 " + runState.battle.enemyKingName + "｜擊殺 " + Math.round(runState.battle.playerKills);
+
+
+      if (runState.phase !== "BATTLE") {
+        if (runState.battle.victory) playSfx("win");
+        persist();
+        syncUI();
+      }
+    }
+
+
+    if (!el.gameScreen.classList.contains("hidden")) {
+      var ctx = el.battleCanvas.getContext("2d");
+      drawBattle(ctx, el.battleCanvas.width, el.battleCanvas.height);
+    }
+    requestAnimationFrame(loop);
+  }
+
+
+  document.addEventListener("DOMContentLoaded", async function () {
+    el = {
+      titleScreen: document.getElementById("titleScreen"),
+      gameScreen: document.getElementById("gameScreen"),
+      kingGrid: document.getElementById("kingGrid"),
+      kingDetailBox: document.getElementById("kingDetailBox"),
+      btnContinue: document.getElementById("btnContinue"),
+      btnStart: document.getElementById("btnStart"),
+      btnAscension: document.getElementById("btnAscension"),
+      btnTalents: document.getElementById("btnTalents"),
+      btnSettings: document.getElementById("btnSettings"),
+      hudYear: document.getElementById("hudYear"),
+      hudLives: document.getElementById("hudLives"),
+      hudGold: document.getElementById("hudGold"),
+      hudEnemies: document.getElementById("hudEnemies"),
+      hudEndless: document.getElementById("hudEndless"),
+      btnSpeed: document.getElementById("btnSpeed"),
+      btnAutoCast: document.getElementById("btnAutoCast"),
+      btnMute: document.getElementById("btnMute"),
+      battleCanvas: document.getElementById("battleCanvas"),
+      battleStatus: document.getElementById("battleStatus"),
+      btnCitadel: document.getElementById("btnCitadel"),
+      btnReroll: document.getElementById("btnReroll"),
+      territoryGrid: document.getElementById("territoryGrid"),
+      inspectText: document.getElementById("inspectText"),
+      btnConfirmPlace: document.getElementById("btnConfirmPlace"),
+      draftCards: document.getElementById("draftCards"),
+      modalBackdrop: document.getElementById("modalBackdrop"),
+      modalBox: document.getElementById("modalBox")
+    };
+
+
+    var drain = window.RL_BRIDGE.drainParts(GAME_ID, 1, REQUIRED_PARTS);
+    if (!drain.isComplete) {
+      window.RL_BRIDGE.showPackWarningBadge(drain);
+      catalog = window.KINGDOM_ENGINE.assembleCatalog(null);
+    } else {
+      catalog = window.KINGDOM_ENGINE.assembleCatalog(drain.accepted);
+    }
+
+
+    saveData = window.RL_BRIDGE.load(GAME_ID, DEFAULT_SAVE);
+    window.RL_BRIDGE.renderBackButton({ gameId: GAME_ID, getState: getSavePayload, hubPath: "../../index.html" });
+    window.RL_BRIDGE.bindAutoSave(GAME_ID, getSavePayload);
+    window.RL_BRIDGE.unlockAudio(getAudioCtx);
+
+
+    if (window.RL_ASSETS) {
+      assets = window.RL_ASSETS.create(GAME_ID);
+      await assets.preload();
+    }
+
+
+    el.btnStart.addEventListener("click", startNewRun);
+    el.btnContinue.addEventListener("click", continueSavedRun);
+    el.btnAscension.addEventListener("click", function () {
+      var maxAsc = (saveData.meta && saveData.meta.maxAscensionUnlocked) || 1;
+      selectedAscension = (selectedAscension + 1) % (maxAsc + 1);
+      renderTitle();
+    });
+    el.btnTalents.addEventListener("click", openTalentsModal);
+    el.btnSettings.addEventListener("click", openSettingsModal);
+    el.btnConfirmPlace.addEventListener("click", confirmPlace);
+    el.btnReroll.addEventListener("click", function () {
+      if (window.KINGDOM_ENGINE.rerollDraft(runState)) {
+        selectedCardIdx = -1; previewCell = null;
+        playSfx("click"); persist(); syncUI();
+      }
+    });
+    el.btnSpeed.addEventListener("click", function () {
+      saveData.settings.speed = (saveData.settings.speed || 1) % 3 + 1;
+      persist(); syncUI();
+    });
+    el.btnAutoCast.addEventListener("click", function () {
+      saveData.settings.autoCast = !saveData.settings.autoCast;
+      persist(); syncUI();
+    });
+    el.btnMute.addEventListener("click", function () {
+      saveData.settings.muted = !saveData.settings.muted;
+      persist(); syncUI();
+    });
+    el.btnCitadel.addEventListener("click", function () {
+      if (window.KINGDOM_ENGINE.castCitadelSkill(runState)) playSfx("citadel");
+    });
+    el.battleCanvas.addEventListener("pointerdown", function (ev) {
+      if (!runState || runState.phase !== "BATTLE" || saveData.settings.autoCast) return;
+      var rect = el.battleCanvas.getBoundingClientRect();
+      var tx = ((ev.clientX - rect.left) / rect.width) * window.KINGDOM_ENGINE.ARENA_W;
+      var ty = ((ev.clientY - rect.top) / rect.height) * window.KINGDOM_ENGINE.ARENA_H;
+      if (window.KINGDOM_ENGINE.castCitadelSkill(runState, tx, ty)) playSfx("citadel");
+    });
+    window.addEventListener("resize", resizeCanvas);
+
+
+    renderTitle();
+    requestAnimationFrame(loop);
+  });
+})();
+</script>
 </body>
 </html>
+

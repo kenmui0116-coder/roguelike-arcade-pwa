@@ -3,21 +3,1177 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>行囊激鬥｜建置中</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>行囊激鬥｜Roguelike Arcade</title>
+  <script>
+    window.__RL_PART_QUEUE__ = window.__RL_PART_QUEUE__ || Object.create(null);
+    window.RL_REGISTER = window.RL_REGISTER || function(g, p, d) {
+      (window.__RL_PART_QUEUE__[g] = window.__RL_PART_QUEUE__[g] || Object.create(null))[p] = d;
+    };
+  </script>
+  <script defer src="../../shared/hub-bridge.js"></script>
+  <script defer src="./engine-core.js"></script>
+  <script defer src="./data-classes.js"></script>
+  <script defer src="./data-items-a.js"></script>
+  <script defer src="./data-items-b.js"></script>
+  <script defer src="./data-items-c.js"></script>
+  <script defer src="./data-items-d.js"></script>
+  <script defer src="./data-meta.js"></script>
   <style>
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100dvh; display:grid; place-items:center; padding:24px; background:#080c14; color:#f8fafc; font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif; }
-    .card { max-width:440px; width:100%; padding:24px; border-radius:20px; background:#0f172a; border:1px solid rgba(52,211,153,0.35); text-align:center; }
-    h1 { margin:0 0 8px; font-size:22px; color:#34d399; }
-    p { margin:0 0 18px; font-size:14px; color:#cbd5e1; line-height:1.6; }
-    a { display:inline-block; padding:10px 18px; border-radius:12px; background:linear-gradient(135deg,#10b981,#0284c7); color:#fff; text-decoration:none; font-weight:700; }
+    :root {
+      --bg-wood: #2b1d14;
+      --paper: #f6ebd4;
+      --paper-dark: #e6d2ad;
+      --ink: #332013;
+      --accent: #c86428;
+      --gold: #eab308;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --red: #dc2626;
+      --border: #8b5a2b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #4a3121, #24160e);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+      touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    }
+    #app {
+      position: relative; width: 100%; height: 100dvh; display: flex; flex-direction: column;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .screen { position: absolute; inset: 0; display: none; flex-direction: column; }
+    .screen.active { display: flex; }
+    #titleScreen {
+      align-items: center; justify-content: center; padding: 20px;
+      overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+      background-size: cover; background-position: center;
+    }
+    .title-overlay {
+      width: 100%; max-width: 560px; background: rgba(246, 235, 212, 0.94);
+      border: 3px solid var(--border); border-radius: 20px; padding: 20px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.45); text-align: center;
+    }
+    .title-logo { font-size: 30px; font-weight: 900; color: #5c2d0c; margin: 0 0 6px; letter-spacing: 2px; }
+    .title-sub { font-size: 13px; color: #7c4d2b; margin: 0 0 14px; }
+    .class-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .class-card {
+      background: #fff7e6; border: 2px solid #c9a679; border-radius: 12px; padding: 8px 6px;
+      cursor: pointer; min-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      transition: transform 0.12s, border-color 0.12s;
+    }
+    .class-card.selected { border-color: var(--accent); background: #ffedd5; transform: translateY(-2px); box-shadow: 0 4px 10px rgba(200,100,40,0.3); }
+    .class-card img { width: 44px; height: 44px; object-fit: contain; margin-bottom: 4px; }
+    .class-card .c-name { font-size: 14px; font-weight: 800; }
+    .class-card .c-hp { font-size: 12px; color: #8c5a32; }
+    .btn {
+      min-height: 44px; min-width: 44px; padding: 8px 14px; border-radius: 12px; border: 2px solid #6b3c17;
+      background: linear-gradient(180deg, #e58e49, #b8561e); color: #fff; font-weight: 800; font-size: 14px;
+      cursor: pointer; box-shadow: 0 3px 0 #5c2d0c; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #5c2d0c; }
+    .btn.sec { background: linear-gradient(180deg, #f3e2be, #d8ba88); color: var(--ink); border-color: var(--border); box-shadow: 0 3px 0 #7c4d2b; }
+    .btn.blue { background: linear-gradient(180deg, #38bdf8, #0284c7); border-color: #075985; box-shadow: 0 3px 0 #075985; }
+    .btn.green { background: linear-gradient(180deg, #4ade80, #16a34a); border-color: #14532d; box-shadow: 0 3px 0 #14532d; }
+    .btn.danger { background: linear-gradient(180deg, #f87171, #dc2626); border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hud-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px 6px 86px; background: rgba(44, 28, 17, 0.92); color: #fef3c7;
+      border-bottom: 2px solid var(--border); flex-shrink: 0; flex-wrap: wrap;
+    }
+    .hud-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      background: rgba(255,244,214,0.14); border: 1px solid rgba(234,179,8,0.45);
+      border-radius: 99px; padding: 3px 9px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .pill.endless { background: #7e22ce; border-color: #e879f9; color: #fff; }
+    .main-area {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 6px 8px;
+    }
+    @media (min-width: 820px) and (orientation: landscape) {
+      .main-area { flex-direction: row; }
+      .shop-pane { width: 320px; flex-shrink: 0; order: 1; }
+      .board-pane { flex: 1; order: 2; }
+    }
+    .board-pane {
+      flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
+      background: rgba(246, 235, 212, 0.9); border: 2px solid var(--border); border-radius: 14px; overflow: hidden;
+    }
+    #gameCanvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    .shop-pane {
+      background: rgba(246, 235, 212, 0.94); border: 2px solid var(--border); border-radius: 14px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0;
+    }
+    .shop-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .shop-title-wrap { display: flex; align-items: center; gap: 6px; }
+    .shopkeeper-avatar { width: 32px; height: 32px; object-fit: contain; border-radius: 8px; background: #fff7e6; border: 1.5px solid #c9a679; display: none; }
+    .shop-list { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x pan-y; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    @media (min-width: 820px) and (orientation: landscape) {
+      .shop-list { flex-wrap: wrap; overflow-y: auto; overflow-x: hidden; }
+    }
+    .offer-card {
+      flex: 0 0 116px; background: #fff9ec; border: 2px solid #c9a679; border-radius: 10px;
+      padding: 6px; display: flex; flex-direction: column; gap: 3px; position: relative; cursor: pointer;
+    }
+    .offer-card.bought { opacity: 0.35; pointer-events: none; }
+    .offer-card.locked { border-color: var(--blue); background: #f0f9ff; }
+    .offer-head { display: flex; align-items: center; gap: 5px; }
+    .offer-icon { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+    .offer-title { font-size: 12px; font-weight: 800; line-height: 1.2; }
+    .offer-meta { font-size: 12px; color: #7c4d2b; display: flex; justify-content: space-between; align-items: center; }
+    .sale-tag { background: #dc2626; color: #fff; font-size: 11px; padding: 1px 4px; border-radius: 4px; font-weight: 800; }
+    .storage-row { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; -webkit-overflow-scrolling: touch; align-items: center; min-height: 44px; padding: 2px 0; }
+    .st-chip {
+      flex: 0 0 auto; min-height: 40px; padding: 4px 10px; border-radius: 10px; background: #fde68a;
+      border: 2px solid #b45309; font-size: 12px; font-weight: 800; cursor: pointer;
+    }
+    .st-chip.active { background: #fb923c; color: #fff; border-color: #7c2d12; }
+    .detail-bar {
+      background: #fff7e6; border-top: 2px solid var(--border); padding: 8px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0; min-height: 64px;
+    }
+    .detail-text { flex: 1; min-width: 0; }
+    .detail-name { font-size: 14px; font-weight: 900; color: #5c2d0c; }
+    .detail-desc { font-size: 12px; color: #573b26; line-height: 1.3; margin-top: 2px; }
+    .detail-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .battle-hud {
+      display: none; padding: 6px 10px; background: rgba(44, 28, 17, 0.94); color: #fef3c7;
+      border-bottom: 2px solid var(--border); gap: 8px; flex-direction: column;
+    }
+    .battle-hud.active { display: flex; }
+    .fighters-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+    .f-box { background: rgba(255,255,255,0.08); border-radius: 10px; padding: 6px 8px; }
+    .bar-track { height: 12px; background: #1c110a; border-radius: 6px; overflow: hidden; margin-top: 3px; position: relative; }
+    .bar-fill { height: 100%; transition: width 0.08s linear; }
+    .bar-hp { background: linear-gradient(90deg, #ef4444, #f97316); }
+    .bar-st { background: linear-gradient(90deg, #38bdf8, #818cf8); height: 6px; }
+    .status-row { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; min-height: 18px; }
+    .st-badge { font-size: 11px; padding: 1px 5px; border-radius: 5px; font-weight: 800; background: #451a03; color: #fde68a; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(20, 12, 8, 0.72); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 460px; max-height: 86dvh; overflow-y: auto;
+      touch-action: pan-y; -webkit-overflow-scrolling: touch;
+      background: var(--paper); border: 3px solid var(--border);
+      border-radius: 18px; padding: 18px; box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+    }
+    .modal-card h3 { margin: 0 0 8px; color: #5c2d0c; font-size: 19px; }
+    .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .sub-card {
+      background: #fff8ea; border: 2px solid #b45309; border-radius: 12px; padding: 10px; cursor: pointer;
+    }
+    .toast {
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); background: #5c2d0c; color: #fef3c7;
+      border: 2px solid var(--gold); border-radius: 12px; padding: 8px 14px; font-size: 13px; font-weight: 800;
+      z-index: 70; display: none; box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>4. 行囊激鬥（Pocket Brawl）</h1>
-    <p>排程於 <strong>S17–S24</strong> 建置。<br>5 職業＋10 子職業・90 件裝備・30 條合成公式・7×5 黃金網格與本地幽靈對手。</p>
-    <a href="../../index.html">← 返回遊戲大廳</a>
+  <div id="app">
+    <div id="titleScreen" class="screen active">
+      <div class="title-overlay">
+        <h1 class="title-logo">行囊激鬥</h1>
+        <p class="title-sub">奇幻工坊背包策略｜18 勝冠軍戰役・90 件裝備・30 條合成公式</p>
+        <div id="classGrid" class="class-grid"></div>
+        <div id="classDesc" style="font-size:13px;color:#573b26;margin-bottom:12px;min-height:36px;"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button id="btnStartNew" class="btn green">開始新冒險</button>
+          <button id="btnContinue" class="btn blue" style="display:none;">繼續上次行程</button>
+          <button id="btnTitleSettings" class="btn sec">設定</button>
+        </div>
+        <div id="bestSummary" style="margin-top:10px;font-size:12px;color:#7c4d2b;"></div>
+      </div>
+    </div>
+
+
+    <div id="playScreen" class="screen">
+      <div class="hud-bar">
+        <div class="hud-pills">
+          <span class="pill" id="hudRound">第 1 回合</span>
+          <span class="pill" id="hudWins">🏆 0/18</span>
+          <span class="pill" id="hudLives">❤️ 7</span>
+          <span class="pill" id="hudGold">🪙 12</span>
+          <span class="pill endless" id="hudEndless" style="display:none;">×1.0 強度倍率</span>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button id="btnGridToggle" class="btn sec" style="min-height:36px;padding:4px 8px;font-size:12px;">7×5</button>
+          <button id="btnSettings" class="btn sec" style="min-height:36px;padding:4px 8px;font-size:12px;">⚙️</button>
+        </div>
+      </div>
+
+
+      <div id="battleHud" class="battle-hud">
+        <div class="fighters-row">
+          <div class="f-box">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+              <span id="pName">冒險者</span><span id="pHpTxt">55/55</span>
+            </div>
+            <div class="bar-track"><div id="pHpBar" class="bar-fill bar-hp" style="width:100%"></div></div>
+            <div class="bar-track" style="height:6px;"><div id="pStBar" class="bar-fill bar-st" style="width:100%"></div></div>
+            <div id="pStatuses" class="status-row"></div>
+          </div>
+          <div style="text-align:center;">
+            <div id="bTimeTxt" style="font-size:14px;font-weight:900;color:#fde047;">0.0s</div>
+            <button id="btnSpeed" class="btn sec" style="min-height:36px;padding:2px 8px;font-size:12px;margin-top:4px;">1x</button>
+          </div>
+          <div class="f-box">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;">
+              <span id="eName">對手</span><span id="eHpTxt">55/55</span>
+            </div>
+            <div class="bar-track"><div id="eHpBar" class="bar-fill bar-hp" style="width:100%"></div></div>
+            <div class="bar-track" style="height:6px;"><div id="eStBar" class="bar-fill bar-st" style="width:100%"></div></div>
+            <div id="eStatuses" class="status-row"></div>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="main-area">
+        <div class="board-pane">
+          <canvas id="gameCanvas"></canvas>
+        </div>
+        <div id="shopPane" class="shop-pane">
+          <div class="shop-header">
+            <div class="shop-title-wrap">
+              <img id="shopkeeperImg" class="shopkeeper-avatar" alt="">
+              <strong style="font-size:14px;color:#5c2d0c;">工坊商店</strong>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button id="btnReroll" class="btn sec" style="min-height:38px;padding:4px 10px;font-size:12px;">重抽 (2🪙)</button>
+              <button id="btnFight" class="btn green" style="min-height:38px;padding:4px 14px;font-size:13px;">開戰！</button>
+            </div>
+          </div>
+          <div id="shopList" class="shop-list"></div>
+          <div style="font-size:12px;font-weight:800;color:#7c4d2b;">暫存區（點選後再點背包放置）</div>
+          <div id="storageRow" class="storage-row"></div>
+        </div>
+      </div>
+
+
+      <div class="detail-bar">
+        <div class="detail-text">
+          <div id="detailName" class="detail-name">點選背包或暫存區物品查看星位 ⭐ 與合成</div>
+          <div id="detailDesc" class="detail-desc">操作提示：點選物品 → 按「旋轉 90°」→ 點格放置；亦支援手指拖曳（自動上移 48px 防遮擋）。</div>
+        </div>
+        <div class="detail-actions">
+          <button id="btnRotate" class="btn blue" disabled>旋轉 90°</button>
+          <button id="btnSell" class="btn danger" disabled>售出</button>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="modalBackdrop" class="modal-backdrop">
+      <div id="modalCard" class="modal-card"></div>
+    </div>
+    <div id="toast" class="toast"></div>
   </div>
+
+
+  <script>
+  (function () {
+    "use strict";
+
+
+    var E = window.BACKPACK_ENGINE;
+    var BRIDGE = window.RL_BRIDGE || null;
+    var ASSETS = null;
+    var DB = null;
+    var SAVE = null;
+    var RUN = null;
+    var SELECTED_CLASS = "ranger";
+    var PHASE = "title";
+    var BATTLE = null;
+    var SPEED_MULT = 1;
+    var ACCUM_MS = 0;
+    var LAST_TS = 0;
+    var SHAKE_TIME = 0;
+    var HIT_FLASH = { player: 0, enemy: 0 };
+    var FLOATERS = [];
+    var PARTICLES = [];
+    var SEL = null;
+    var DRAG = null;
+    var LAYOUT = { ox: 0, oy: 0, cell: 48 };
+    var AUDIO_CTX = null;
+
+
+    var CAT_COLORS = {
+      weapon: ["#fca5a5", "#991b1b"],
+      armor: ["#93c5fd", "#1e40af"],
+      food: ["#bef264", "#3f6212"],
+      potion: ["#f9a8d4", "#9d174d"],
+      gem: ["#67e8f9", "#155e75"],
+      pet: ["#fcd34d", "#92400e"],
+      staff: ["#c4b5fd", "#5b21b6"],
+      relic: ["#fde047", "#854d0e"],
+      bag: ["#d6b286", "#784920"]
+    };
+    var STATUS_LABELS = {
+      block: "🛡️", poison: "☠️", burn: "🔥", cold: "❄️", regen: "💚",
+      heat: "⚡", vamp: "🩸", thorns: "🌵", luck: "🍀", blind: "🕶️", empower: "💪"
+    };
+
+
+    var canvas = document.getElementById("gameCanvas");
+    var ctx = canvas.getContext("2d");
+
+
+    function getAudioCtx() {
+      if (!AUDIO_CTX && (window.AudioContext || window.webkitAudioContext)) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        AUDIO_CTX = new AC();
+      }
+      return AUDIO_CTX;
+    }
+
+
+    function playTone(freq, dur, type, vol) {
+      if (SAVE && SAVE.settings && SAVE.settings.muted) return;
+      var ac = getAudioCtx();
+      if (!ac || ac.state === "suspended") return;
+      try {
+        var osc = ac.createOscillator();
+        var g = ac.createGain();
+        osc.type = type || "triangle";
+        osc.frequency.setValueAtTime(freq, ac.currentTime);
+        g.gain.setValueAtTime(vol || 0.08, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+        osc.connect(g);
+        g.connect(ac.destination);
+        osc.start();
+        osc.stop(ac.currentTime + dur);
+      } catch (e) {}
+    }
+
+
+    function showToast(msg) {
+      var el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.style.display = "none"; }, 2200);
+    }
+
+
+    function getDefaultSave() {
+      return {
+        schemaVersion: 1,
+        gameVersion: "1.0.0",
+        summary: {
+          bestScore: 0, bestLabel: "尚未遊玩", wins: 0, totalRuns: 0,
+          metaCurrency: 0, unlockedCount: 0, totalUnlockables: 20,
+          hasActiveRun: false, lastPlayedAt: null
+        },
+        meta: { ghosts: [], unlockedIds: [], maxAscension: 0 },
+        activeRun: null,
+        settings: { muted: false, speed: 1 }
+      };
+    }
+
+
+    function getStateForSave() {
+      if (!SAVE) SAVE = getDefaultSave();
+      SAVE.activeRun = RUN && RUN.lives > 0 ? E.serializeRun(RUN) : null;
+      SAVE.summary.hasActiveRun = Boolean(SAVE.activeRun);
+      SAVE.summary.lastPlayedAt = new Date().toISOString();
+      SAVE.settings.speed = SPEED_MULT;
+      return SAVE;
+    }
+
+
+    function saveNow() {
+      if (BRIDGE && typeof BRIDGE.save === "function") {
+        BRIDGE.save("backpack", getStateForSave());
+      }
+    }
+
+
+    function resizeCanvas() {
+      var rect = canvas.parentElement.getBoundingClientRect();
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(200, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(180, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (RUN) {
+        var cols = RUN.board.cols;
+        var rows = RUN.board.rows;
+        var pad = 16;
+        var cell = Math.floor(Math.min((rect.width - pad * 2) / cols, (rect.height - pad * 2) / rows));
+        cell = Math.max(34, Math.min(64, cell));
+        LAYOUT.cell = cell;
+        LAYOUT.ox = Math.floor((rect.width - cell * cols) / 2);
+        LAYOUT.oy = Math.floor((rect.height - cell * rows) / 2);
+      }
+    }
+
+
+    function renderTitle() {
+      var bgUrl = ASSETS ? ASSETS.getUrl("ui", "title") : null;
+      var ts = document.getElementById("titleScreen");
+      if (bgUrl) {
+        ts.style.backgroundImage = "linear-gradient(rgba(36,22,14,0.45),rgba(36,22,14,0.68)),url(" + bgUrl + ")";
+      }
+      var grid = document.getElementById("classGrid");
+      grid.innerHTML = "";
+      for (var i = 0; i < DB.classes.length; i++) {
+        var c = DB.classes[i];
+        var card = document.createElement("div");
+        card.className = "class-card" + (c.id === SELECTED_CLASS ? " selected" : "");
+        var imgUrl = ASSETS ? ASSETS.getUrl("sprites", "class_" + c.id) : null;
+        card.innerHTML = (imgUrl ? "<img src=\"" + imgUrl + "\" alt=\"\">" : "<div style=\"font-size:24px\">🎒</div>") +
+          "<div class=\"c-name\">" + c.name + "</div><div class=\"c-hp\">HP " + c.baseHp + "</div>";
+        card.onclick = (function (cid) {
+          return function () { SELECTED_CLASS = cid; playTone(520, 0.06, "sine", 0.06); renderTitle(); };
+        })(c.id);
+        grid.appendChild(card);
+      }
+      var cur = DB.classById[SELECTED_CLASS] || DB.classes[0];
+      document.getElementById("classDesc").textContent = cur ? (cur.title + "｜" + (cur.desc || "攜帶專屬背包與起始裝備踏上工坊競技場。")) : "";
+      document.getElementById("btnContinue").style.display = (SAVE && SAVE.activeRun) ? "inline-flex" : "none";
+      document.getElementById("bestSummary").textContent = "最佳紀錄：" + SAVE.summary.bestLabel + "｜累積勝場：" + SAVE.summary.wins + "｜本地幽靈庫：" + (SAVE.meta.ghosts ? SAVE.meta.ghosts.length : 0) + "/60";
+    }
+
+
+    function switchScreen(name) {
+      PHASE = name;
+      document.getElementById("titleScreen").classList.toggle("active", name === "title");
+      document.getElementById("playScreen").classList.toggle("active", name !== "title");
+      document.getElementById("shopPane").style.display = name === "shop" ? "flex" : "none";
+      document.getElementById("battleHud").classList.toggle("active", name === "battle");
+      setTimeout(resizeCanvas, 20);
+    }
+
+
+    function updateHud() {
+      if (!RUN) return;
+      document.getElementById("hudRound").textContent = "第 " + RUN.round + " 回合";
+      document.getElementById("hudWins").textContent = "🏆 " + RUN.wins + (RUN.endless ? " (無盡)" : "/" + RUN.maxWins);
+      document.getElementById("hudLives").textContent = "❤️ " + RUN.lives;
+      document.getElementById("hudGold").textContent = "🪙 " + RUN.gold;
+      document.getElementById("btnGridToggle").textContent = RUN.board.cols + "×" + RUN.board.rows;
+      var endEl = document.getElementById("hudEndless");
+      if (RUN.endless) {
+        endEl.style.display = "inline-block";
+        endEl.textContent = "×" + RUN.endlessScale + " 強度倍率";
+      } else {
+        endEl.style.display = "none";
+      }
+      document.getElementById("btnReroll").textContent = "重抽 (" + RUN.shop.rerollCost + "🪙)";
+    }
+
+
+    function renderShop() {
+      if (!RUN) return;
+      var skImg = document.getElementById("shopkeeperImg");
+      if (skImg && ASSETS) {
+        var skUrl = ASSETS.getUrl("sprites", "shopkeeper");
+        if (skUrl) { skImg.src = skUrl; skImg.style.display = "block"; }
+      }
+      var list = document.getElementById("shopList");
+      list.innerHTML = "";
+      for (var i = 0; i < RUN.shop.offers.length; i++) {
+        var of = RUN.shop.offers[i];
+        var def = of.kind === "bag" ? DB.bagById[of.bagId] : DB.itemById[of.itemId];
+        if (!def) continue;
+        var card = document.createElement("div");
+        card.className = "offer-card" + (of.bought ? " bought" : "") + (of.locked ? " locked" : "");
+        var iconUrl = ASSETS ? ASSETS.getUrl("sprites", def.id) : null;
+        card.innerHTML =
+          "<div class=\"offer-head\">" +
+          (iconUrl ? "<img class=\"offer-icon\" src=\"" + iconUrl + "\" alt=\"\">" : "") +
+          "<div class=\"offer-title\">" + (of.kind === "bag" && !iconUrl ? "🎒 " : "") + def.name + "</div></div>" +
+          "<div class=\"offer-meta\"><span>🪙 " + of.cost + (of.discounted ? " <span class=\"sale-tag\">特價</span>" : "") + "</span>" +
+          "<span data-lock=\"" + of.uid + "\" style=\"padding:2px 4px;\">" + (of.locked ? "🔒" : "🔓") + "</span></div>";
+        card.onclick = (function (offer, itemDef) {
+          return function (ev) {
+            if (ev.target && ev.target.getAttribute && ev.target.getAttribute("data-lock")) {
+              offer.locked = !offer.locked;
+              playTone(440, 0.05, "sine", 0.05);
+              renderShop();
+              return;
+            }
+            var res = E.buyOffer(RUN, DB, offer.uid);
+            if (!res.ok) {
+              showToast(res.reason || "無法購買");
+              playTone(180, 0.1, "sawtooth", 0.06);
+              return;
+            }
+            playTone(660, 0.08, "triangle", 0.08);
+            showToast("購入 " + itemDef.name + (res.placed ? "（已自動放入背包）" : "（已放入暫存區）"));
+            updateHud();
+            renderShop();
+            saveNow();
+          };
+        })(of, def);
+        list.appendChild(card);
+      }
+
+
+      var stRow = document.getElementById("storageRow");
+      stRow.innerHTML = "";
+      if (!RUN.board.storage.length) {
+        stRow.innerHTML = "<span style=\"font-size:12px;color:#8c6b4f;\">（暫存區空）</span>";
+      } else {
+        for (var s = 0; s < RUN.board.storage.length; s++) {
+          var st = RUN.board.storage[s];
+          var sDef = st.kind === "bag" ? DB.bagById[st.bagId] : DB.itemById[st.itemId];
+          var chip = document.createElement("button");
+          chip.className = "st-chip" + (SEL && SEL.source === "storage" && SEL.uid === st.uid ? " active" : "");
+          chip.textContent = (st.kind === "bag" ? "🎒 " : "") + (sDef ? sDef.name : st.itemId);
+          chip.onclick = (function (entry) {
+            return function () {
+              SEL = { source: "storage", uid: entry.uid, kind: entry.kind, id: entry.kind === "bag" ? entry.bagId : entry.itemId, rot: 0 };
+              playTone(540, 0.05, "sine", 0.06);
+              renderShop();
+              updateDetailBar();
+            };
+          })(st);
+          stRow.appendChild(chip);
+        }
+      }
+      updateDetailBar();
+    }
+
+
+    function describeRecipesFor(itemId) {
+      var found = [];
+      for (var i = 0; i < DB.recipes.length; i++) {
+        var rc = DB.recipes[i];
+        if (rc.inputs && (rc.inputs[0] === itemId || rc.inputs[1] === itemId)) {
+          var other = rc.inputs[0] === itemId ? rc.inputs[1] : rc.inputs[0];
+          var oDef = DB.itemById[other];
+          var outDef = DB.itemById[rc.output];
+          found.push("+" + (oDef ? oDef.name : other) + "→" + (outDef ? outDef.name : rc.output));
+        }
+      }
+      return found.length ? ("｜合成：" + found.join(" / ")) : "";
+    }
+
+
+    function updateDetailBar() {
+      var nameEl = document.getElementById("detailName");
+      var descEl = document.getElementById("detailDesc");
+      var rotBtn = document.getElementById("btnRotate");
+      var sellBtn = document.getElementById("btnSell");
+      if (!SEL || PHASE !== "shop") {
+        nameEl.textContent = "點選背包或暫存區物品查看星位 ⭐ 與合成";
+        descEl.textContent = "操作提示：點選物品 → 按「旋轉 90°」→ 點格放置；亦支援手指拖曳（自動上移 48px 防遮擋）。";
+        rotBtn.disabled = true;
+        sellBtn.disabled = true;
+        return;
+      }
+      var def = SEL.kind === "bag" ? DB.bagById[SEL.id] : DB.itemById[SEL.id];
+      if (!def) return;
+      nameEl.textContent = def.name + (SEL.kind === "bag" ? "（背包袋）" : "（CD " + (def.cooldown || 0) + "s・耐力 " + (def.staminaCost || 0) + "）");
+      var starCnt = def.stars ? def.stars.length : 0;
+      descEl.textContent = (def.desc || "星位數：" + starCnt + "⭐") + (SEL.kind === "item" ? describeRecipesFor(def.id) : "");
+      rotBtn.disabled = false;
+      sellBtn.disabled = SEL.kind === "bag" && SEL.source === "board";
+    }
+
+
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+
+    function showSubclassModal() {
+      var cls = DB.classById[RUN.classId];
+      var subs = (cls && cls.subclasses) || [];
+      var cards = "";
+      for (var i = 0; i < subs.length; i++) {
+        var sub = DB.subclassById[subs[i]];
+        if (!sub) continue;
+        cards += "<div class=\"sub-card\" data-sub=\"" + sub.id + "\"><strong>" + sub.name + "</strong><div style=\"font-size:12px;margin-top:4px;color:#573b26;\">" + (sub.desc || "") + "</div></div>";
+      }
+      openModal("<h3>第 8 回合：子職業專精轉職</h3><div style=\"font-size:13px;\">選擇你的後半局流派專精（附贈專屬遺物）：</div><div class=\"sub-grid\">" + cards + "</div>");
+      var nodes = document.querySelectorAll(".sub-card");
+      for (var j = 0; j < nodes.length; j++) {
+        nodes[j].onclick = function () {
+          var sid = this.getAttribute("data-sub");
+          E.chooseSubclass(RUN, DB, sid);
+          playTone(740, 0.14, "triangle", 0.09);
+          closeModal();
+          showToast("轉職成功！專屬遺物已入袋");
+          renderShop();
+          saveNow();
+        };
+      }
+    }
+
+
+    function showSettingsModal() {
+      var muted = SAVE.settings.muted;
+      openModal(
+        "<h3>工坊設定</h3>" +
+        "<p style=\"font-size:13px;color:#573b26;\">音效狀態：" + (muted ? "已靜音" : "開啟") + "</p>" +
+        "<p style=\"font-size:12px;color:#9a3412;background:#ffedd5;padding:8px;border-radius:8px;\">提示：iPhone 開啟側面靜音掣會令音效靜音。</p>" +
+        "<div style=\"display:flex;gap:8px;margin-top:12px;\">" +
+        "<button id=\"mToggleMute\" class=\"btn sec\">" + (muted ? "開啟音效" : "靜音") + "</button>" +
+        "<button id=\"mClose\" class=\"btn\">關閉</button></div>"
+      );
+      document.getElementById("mToggleMute").onclick = function () {
+        SAVE.settings.muted = !SAVE.settings.muted;
+        saveNow();
+        showSettingsModal();
+      };
+      document.getElementById("mClose").onclick = closeModal;
+    }
+
+
+    function startBattle() {
+      if (!RUN) return;
+      SEL = null;
+      DRAG = null;
+      var rng = E.createRng(RUN.seed + RUN.round * 503);
+      var pSnap = { name: (DB.classById[RUN.classId] ? DB.classById[RUN.classId].name : "冒險者"), classId: RUN.classId, subclassId: RUN.subclassId, maxHp: E.getPlayerMaxHp(RUN, DB), board: RUN.board };
+      var eSnap = E.pickOpponent(RUN, DB, SAVE.meta.ghosts, rng);
+      BATTLE = E.createBattle(pSnap, eSnap, DB, RUN.seed + RUN.round * 19);
+      SAVE.meta.ghosts = E.pushGhostToPool(SAVE.meta.ghosts, E.createGhostSnapshot(RUN, DB));
+      FLOATERS = [];
+      PARTICLES = [];
+      ACCUM_MS = 0;
+      switchScreen("battle");
+      document.getElementById("pName").textContent = BATTLE.player.name;
+      document.getElementById("eName").textContent = BATTLE.enemy.name;
+      playTone(330, 0.12, "square", 0.06);
+      updateBattleHud();
+    }
+
+
+    function renderStatusBadges(elId, buffs) {
+      var el = document.getElementById(elId);
+      var html = "";
+      for (var k in STATUS_LABELS) {
+        if (buffs[k] > 0) html += "<span class=\"st-badge\">" + STATUS_LABELS[k] + buffs[k] + "</span>";
+      }
+      el.innerHTML = html;
+    }
+
+
+    function updateBattleHud() {
+      if (!BATTLE) return;
+      var p = BATTLE.player;
+      var e = BATTLE.enemy;
+      document.getElementById("pHpTxt").textContent = p.hp + "/" + p.maxHp;
+      document.getElementById("eHpTxt").textContent = e.hp + "/" + e.maxHp;
+      document.getElementById("pHpBar").style.width = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100)) + "%";
+      document.getElementById("eHpBar").style.width = Math.max(0, Math.min(100, (e.hp / e.maxHp) * 100)) + "%";
+      document.getElementById("pStBar").style.width = Math.max(0, Math.min(100, (p.stamina / p.maxStamina) * 100)) + "%";
+      document.getElementById("eStBar").style.width = Math.max(0, Math.min(100, (e.stamina / e.maxStamina) * 100)) + "%";
+      document.getElementById("bTimeTxt").textContent = BATTLE.time.toFixed(1) + "s" + (BATTLE.time >= 15 ? " 🔥疲勞" : "");
+      renderStatusBadges("pStatuses", p.buffs);
+      renderStatusBadges("eStatuses", e.buffs);
+    }
+
+
+    function spawnFloater(text, color, side) {
+      var rect = canvas.getBoundingClientRect();
+      var x = side === "enemy" ? rect.width * 0.72 : rect.width * 0.28;
+      var y = rect.height * 0.35 + (Math.random() * 24 - 12);
+      FLOATERS.push({ text: text, color: color, x: x, y: y, life: 0.9, maxLife: 0.9 });
+      for (var i = 0; i < 6; i++) {
+        PARTICLES.push({ x: x, y: y, vx: (Math.random() - 0.5) * 140, vy: (Math.random() - 0.7) * 120, color: color, life: 0.5 });
+      }
+    }
+
+
+    function handleBattleEvents(evs) {
+      for (var i = 0; i < evs.length; i++) {
+        var ev = evs[i];
+        if (ev.type === "crit") {
+          SHAKE_TIME = 0.22;
+          HIT_FLASH[ev.target] = 0.16;
+          spawnFloater("💥 -" + ev.amount, "#facc15", ev.target);
+          playTone(580, 0.09, "sawtooth", 0.08);
+        } else if (ev.type === "hit") {
+          SHAKE_TIME = 0.1;
+          HIT_FLASH[ev.target] = 0.12;
+          spawnFloater("-" + ev.amount, "#f87171", ev.target);
+          playTone(320, 0.05, "triangle", 0.05);
+        } else if (ev.type === "heal" && ev.amount > 0) {
+          spawnFloater("+" + ev.amount, "#4ade80", ev.side);
+        } else if (ev.type === "block" && ev.amount > 0) {
+          spawnFloater("🛡️+" + ev.amount, "#38bdf8", ev.side);
+        } else if (ev.type === "fatigue") {
+          SHAKE_TIME = 0.15;
+          spawnFloater("疲勞 -" + ev.amount, "#fb923c", "player");
+          spawnFloater("疲勞 -" + ev.amount, "#fb923c", "enemy");
+        }
+      }
+    }
+
+
+    function finishBattle() {
+      var res = {
+        winner: BATTLE.winner,
+        duration: BATTLE.time,
+        playerHp: BATTLE.player.hp,
+        enemyHp: BATTLE.enemy.hp,
+        goldEarned: BATTLE.goldEarned.player,
+        playerDamage: BATTLE.stats.player.damage,
+        maxHit: BATTLE.stats.player.maxHit
+      };
+      var post = E.resolveRoundAfterBattle(RUN, DB, res);
+      if (RUN.wins > SAVE.summary.bestScore) {
+        SAVE.summary.bestScore = RUN.wins;
+        SAVE.summary.bestLabel = RUN.wins + " 勝（" + (DB.classById[RUN.classId] ? DB.classById[RUN.classId].name : "") + "）";
+      }
+      if (post.won) SAVE.summary.wins += 1;
+      saveNow();
+
+
+      var fuseHtml = "";
+      if (post.fused.length > 0) {
+        var names = post.fused.map(function (f) { return f.outputName; }).join("、");
+        fuseHtml = "<p style=\"color:#0369a1;font-weight:800;\">✨ 戰後合成成功：" + names + "！</p>";
+      }
+
+
+      if (post.completedCampaign) {
+        openModal(
+          "<h3>🏆 18 勝冠軍通關！</h3>" + fuseHtml +
+          "<p style=\"font-size:13px;\">你成功稱霸工坊競技場！是否進入「無盡生存模式」挑戰更高強度倍率？</p>" +
+          "<div style=\"display:flex;gap:8px;margin-top:12px;\">" +
+          "<button id=\"mEndless\" class=\"btn green\">進入無盡模式</button>" +
+          "<button id=\"mHome\" class=\"btn sec\">返回標題</button></div>"
+        );
+        document.getElementById("mEndless").onclick = function () {
+          E.enterEndlessMode(RUN, DB);
+          closeModal();
+          switchScreen("shop");
+          updateHud();
+          renderShop();
+          saveNow();
+        };
+        document.getElementById("mHome").onclick = function () {
+          RUN = null;
+          saveNow();
+          closeModal();
+          switchScreen("title");
+          renderTitle();
+        };
+      } else if (post.gameOver) {
+        openModal(
+          "<h3>行程結束</h3>" +
+          "<p style=\"font-size:13px;\">本次戰績：<strong>" + RUN.wins + " 勝</strong>（第 " + RUN.round + " 回合）｜累計合成：" + RUN.stats.totalFusions + " 次</p>" +
+          "<button id=\"mBackTitle\" class=\"btn\">返回標題</button>"
+        );
+        document.getElementById("mBackTitle").onclick = function () {
+          RUN = null;
+          saveNow();
+          closeModal();
+          switchScreen("title");
+          renderTitle();
+        };
+      } else {
+        openModal(
+          "<h3>" + (post.won ? "🎉 本回合勝利！" : "💥 本回合落敗（生命 -1）") + "</h3>" + fuseHtml +
+          "<p style=\"font-size:13px;\">戰鬥耗時 " + res.duration.toFixed(1) + "s｜造成傷害 " + res.playerDamage + "｜準備進入第 " + RUN.round + " 回合商店。</p>" +
+          "<button id=\"mNextShop\" class=\"btn green\">進入商店</button>"
+        );
+        document.getElementById("mNextShop").onclick = function () {
+          closeModal();
+          switchScreen("shop");
+          updateHud();
+          renderShop();
+          if (post.subclassPending) showSubclassModal();
+        };
+      }
+    }
+
+
+    function drawWatercolorItem(x, y, w, h, def, rot, cdPct) {
+      var cols = CAT_COLORS[def.category] || CAT_COLORS.relic;
+      ctx.save();
+      var grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, cols[0]);
+      grad.addColorStop(1, cols[1]);
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = "#3b2314";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x + 3, y + 3, w - 6, h - 6, 8);
+      ctx.fill();
+      ctx.stroke();
+
+
+      var drawnSprite = false;
+      if (ASSETS && typeof ASSETS.drawSprite === "function") {
+        drawnSprite = ASSETS.drawSprite(ctx, def.id, x + w / 2, y + h / 2, Math.min(w, h) * 0.72, { time: LAST_TS / 1000, breathe: true });
+      }
+      if (!drawnSprite) {
+        ctx.fillStyle = "rgba(255,255,255,0.22)";
+        ctx.beginPath();
+        ctx.arc(x + w * 0.35, y + h * 0.32, Math.min(w, h) * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fff8eb";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(def.name.slice(0, 4), x + w / 2, y + h / 2);
+      }
+      if (cdPct > 0 && cdPct < 1) {
+        ctx.fillStyle = "rgba(20, 12, 8, 0.45)";
+        ctx.fillRect(x + 4, y + 4, (w - 8) * (1 - cdPct), h - 8);
+      }
+      ctx.restore();
+    }
+
+
+    function drawBoard() {
+      var rect = canvas.getBoundingClientRect();
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.save();
+      if (SHAKE_TIME > 0) {
+        ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+      }
+      if (ASSETS && typeof ASSETS.drawBackground === "function") {
+        ASSETS.drawBackground(ctx, "main", rect.width, rect.height, 0.35);
+      }
+      if (!RUN) { ctx.restore(); return; }
+
+
+      var occ = E.buildBoardOccupancy(RUN.board, DB);
+      var starInfo = E.computeStarLinks(RUN.board, DB);
+      var fusions = E.findFusionLinks(RUN.board, DB);
+      var cell = LAYOUT.cell;
+      var ox = LAYOUT.ox;
+      var oy = LAYOUT.oy;
+      var x, y, i;
+
+
+      for (y = 0; y < RUN.board.rows; y++) {
+        for (x = 0; x < RUN.board.cols; x++) {
+          var gx = ox + x * cell;
+          var gy = oy + y * cell;
+          ctx.fillStyle = occ.unlocked[y][x] ? "#ebd8b7" : "rgba(74, 49, 33, 0.28)";
+          ctx.strokeStyle = occ.unlocked[y][x] ? "#9a6b3d" : "rgba(74, 49, 33, 0.35)";
+          ctx.lineWidth = occ.unlocked[y][x] ? 2 : 1;
+          ctx.beginPath();
+          ctx.roundRect(gx + 2, gy + 2, cell - 4, cell - 4, 6);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+
+
+      for (i = 0; i < RUN.board.items.length; i++) {
+        var it = RUN.board.items[i];
+        var def = DB.itemById[it.itemId];
+        if (!def) continue;
+        var sh = E.rotateShapeAndStars(def.shape, def.stars, it.rot || 0);
+        var cdPct = 0;
+        if (PHASE === "battle" && BATTLE && BATTLE.player.itemByUid[it.uid]) {
+          var rt = BATTLE.player.itemByUid[it.uid];
+          if (rt.cooldown > 0) cdPct = Math.min(1, rt.timer / rt.cooldown);
+        }
+        drawWatercolorItem(ox + it.x * cell, oy + it.y * cell, sh.w * cell, sh.h * cell, def, it.rot, cdPct);
+        if (SEL && SEL.source === "board" && SEL.uid === it.uid) {
+          ctx.strokeStyle = "#facc15";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(ox + it.x * cell + 2, oy + it.y * cell + 2, sh.w * cell - 4, sh.h * cell - 4);
+        }
+      }
+
+
+      for (i = 0; i < fusions.length; i++) {
+        var lk = fusions[i];
+        var a = null, b = null;
+        for (var k = 0; k < RUN.board.items.length; k++) {
+          if (RUN.board.items[k].uid === lk.uidA) a = RUN.board.items[k];
+          if (RUN.board.items[k].uid === lk.uidB) b = RUN.board.items[k];
+        }
+        if (a && b) {
+          ctx.save();
+          ctx.strokeStyle = lk.tier >= 3 ? "#facc15" : "#38bdf8";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ox + (a.x + 0.5) * cell, oy + (a.y + 0.5) * cell);
+          ctx.lineTo(ox + (b.x + 0.5) * cell, oy + (b.y + 0.5) * cell);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+
+      if (SEL && SEL.source === "board" && starInfo.starMap[SEL.uid]) {
+        var scs = starInfo.starMap[SEL.uid].cells;
+        for (i = 0; i < scs.length; i++) {
+          if (scs[i].x >= 0 && scs[i].x < RUN.board.cols && scs[i].y >= 0 && scs[i].y < RUN.board.rows) {
+            ctx.font = "16px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = scs[i].lit ? "#facc15" : "rgba(255,255,255,0.6)";
+            ctx.fillText("⭐", ox + (scs[i].x + 0.5) * cell, oy + (scs[i].y + 0.5) * cell);
+          }
+        }
+      }
+
+
+      if (DRAG && PHASE === "shop") {
+        var dDef = DRAG.kind === "bag" ? DB.bagById[DRAG.id] : DB.itemById[DRAG.id];
+        if (dDef) {
+          var dSh = E.rotateShapeAndStars(dDef.shape, dDef.stars || [], DRAG.rot || 0);
+          ctx.globalAlpha = 0.78;
+          drawWatercolorItem(DRAG.px - (dSh.w * cell) / 2, DRAG.py - 48 - (dSh.h * cell) / 2, dSh.w * cell, dSh.h * cell, dDef, DRAG.rot, 0);
+          ctx.globalAlpha = 1;
+        }
+      }
+
+
+      for (i = PARTICLES.length - 1; i >= 0; i--) {
+        var pt = PARTICLES[i];
+        ctx.fillStyle = pt.color;
+        ctx.globalAlpha = Math.max(0, pt.life * 2);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+
+      for (i = FLOATERS.length - 1; i >= 0; i--) {
+        var fl = FLOATERS[i];
+        ctx.font = "900 18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = fl.color;
+        ctx.strokeStyle = "#1c110a";
+        ctx.lineWidth = 3;
+        ctx.strokeText(fl.text, fl.x, fl.y);
+        ctx.fillText(fl.text, fl.x, fl.y);
+      }
+      ctx.restore();
+    }
+
+
+    function gridFromPoint(px, py) {
+      return {
+        gx: Math.floor((px - LAYOUT.ox) / LAYOUT.cell),
+        gy: Math.floor((py - LAYOUT.oy) / LAYOUT.cell)
+      };
+    }
+
+
+    function tryPlaceSelectedAt(gx, gy) {
+      if (!SEL || !RUN) return false;
+      if (SEL.kind === "bag") {
+        var placedB = E.placeBag(RUN, DB, SEL.id, gx, gy, SEL.rot);
+        if (placedB && SEL.source === "storage") {
+          RUN.board.storage = RUN.board.storage.filter(function (s) { return s.uid !== SEL.uid; });
+          SEL = null;
+          playTone(620, 0.08, "triangle", 0.07);
+          renderShop();
+          saveNow();
+          return true;
+        }
+        return false;
+      }
+      var ignoreUid = SEL.source === "board" ? SEL.uid : null;
+      if (E.canPlaceItem(RUN.board, DB, SEL.id, gx, gy, SEL.rot, ignoreUid)) {
+        var placed = E.placeItem(RUN, DB, SEL.id, gx, gy, SEL.rot, ignoreUid);
+        if (placed) {
+          if (SEL.source === "storage") {
+            RUN.board.storage = RUN.board.storage.filter(function (s) { return s.uid !== SEL.uid; });
+          }
+          SEL = { source: "board", uid: placed.uid, kind: "item", id: placed.itemId, rot: placed.rot };
+          playTone(620, 0.07, "triangle", 0.07);
+          renderShop();
+          saveNow();
+          return true;
+        }
+      }
+      return false;
+    }
+
+
+    canvas.addEventListener("pointerdown", function (ev) {
+      if (PHASE !== "shop" || !RUN) return;
+      var rect = canvas.getBoundingClientRect();
+      var px = ev.clientX - rect.left;
+      var py = ev.clientY - rect.top;
+      var g = gridFromPoint(px, py);
+      var occ = E.buildBoardOccupancy(RUN.board, DB);
+      var hitItem = (g.gy >= 0 && g.gy < RUN.board.rows && g.gx >= 0 && g.gx < RUN.board.cols) ? occ.itemAt[g.gy][g.gx] : null;
+      if (hitItem) {
+        SEL = { source: "board", uid: hitItem.uid, kind: "item", id: hitItem.itemId, rot: hitItem.rot || 0 };
+        DRAG = { source: "board", uid: hitItem.uid, kind: "item", id: hitItem.itemId, rot: hitItem.rot || 0, px: px, py: py, moved: false };
+        playTone(480, 0.04, "sine", 0.05);
+        updateDetailBar();
+      } else if (SEL) {
+        if (!tryPlaceSelectedAt(g.gx, g.gy)) {
+          showToast("此格無法放置，試試按「旋轉 90°」或移至已解鎖袋格");
+          playTone(190, 0.08, "sawtooth", 0.05);
+        }
+      }
+    });
+
+
+    canvas.addEventListener("pointermove", function (ev) {
+      if (!DRAG || PHASE !== "shop") return;
+      var rect = canvas.getBoundingClientRect();
+      DRAG.px = ev.clientX - rect.left;
+      DRAG.py = ev.clientY - rect.top;
+      DRAG.moved = true;
+    });
+
+
+    canvas.addEventListener("pointerup", function () {
+      if (!DRAG || PHASE !== "shop") return;
+      if (DRAG.moved) {
+        var g = gridFromPoint(DRAG.px, DRAG.py - 48);
+        tryPlaceSelectedAt(g.gx, g.gy);
+      }
+      DRAG = null;
+    });
+
+
+    function loop(ts) {
+      var dt = LAST_TS ? Math.min(0.05, (ts - LAST_TS) / 1000) : 0.016;
+      LAST_TS = ts;
+      if (SHAKE_TIME > 0) SHAKE_TIME = Math.max(0, SHAKE_TIME - dt);
+      for (var i = FLOATERS.length - 1; i >= 0; i--) {
+        FLOATERS[i].y -= 38 * dt;
+        FLOATERS[i].life -= dt;
+        if (FLOATERS[i].life <= 0) FLOATERS.splice(i, 1);
+      }
+      for (var p = PARTICLES.length - 1; p >= 0; p--) {
+        PARTICLES[p].x += PARTICLES[p].vx * dt;
+        PARTICLES[p].y += PARTICLES[p].vy * dt;
+        PARTICLES[p].life -= dt;
+        if (PARTICLES[p].life <= 0) PARTICLES.splice(p, 1);
+      }
+      if (PHASE === "battle" && BATTLE && !BATTLE.done) {
+        ACCUM_MS += dt * 1000 * SPEED_MULT;
+        while (ACCUM_MS >= E.STEP_MS && !BATTLE.done) {
+          ACCUM_MS -= E.STEP_MS;
+          var evs = E.stepBattle(BATTLE);
+          handleBattleEvents(evs);
+        }
+        updateBattleHud();
+        if (BATTLE.done) finishBattle();
+      }
+      if (PHASE === "shop" || PHASE === "battle") drawBoard();
+      requestAnimationFrame(loop);
+    }
+
+
+    function bindUiEvents() {
+      document.getElementById("btnStartNew").onclick = function () {
+        var isWide = window.innerWidth >= 820;
+        RUN = E.createRun(DB, { classId: SELECTED_CLASS, gridCols: isWide ? 8 : 7, gridRows: isWide ? 6 : 5 });
+        SAVE.summary.totalRuns += 1;
+        switchScreen("shop");
+        updateHud();
+        renderShop();
+        saveNow();
+      };
+      document.getElementById("btnContinue").onclick = function () {
+        if (!SAVE || !SAVE.activeRun) return;
+        RUN = E.deserializeRun(SAVE.activeRun);
+        switchScreen("shop");
+        updateHud();
+        renderShop();
+      };
+      document.getElementById("btnTitleSettings").onclick = showSettingsModal;
+      document.getElementById("btnSettings").onclick = showSettingsModal;
+      document.getElementById("btnGridToggle").onclick = function () {
+        if (!RUN || PHASE !== "shop") return;
+        var nextCols = RUN.board.cols === 7 ? 8 : 7;
+        E.resizeBoard(RUN, nextCols, nextCols === 8 ? 6 : 5);
+        updateHud();
+        resizeCanvas();
+        saveNow();
+      };
+      document.getElementById("btnReroll").onclick = function () {
+        if (!RUN || PHASE !== "shop") return;
+        if (!E.rerollShop(RUN, DB, E.createRng(Date.now()))) {
+          showToast("金幣不足，無法重抽");
+          return;
+        }
+        playTone(500, 0.06, "triangle", 0.06);
+        updateHud();
+        renderShop();
+        saveNow();
+      };
+      document.getElementById("btnFight").onclick = startBattle;
+      document.getElementById("btnSpeed").onclick = function () {
+        SPEED_MULT = SPEED_MULT === 1 ? 2 : (SPEED_MULT === 2 ? 3 : 1);
+        this.textContent = SPEED_MULT + "x";
+        saveNow();
+      };
+      document.getElementById("btnRotate").onclick = function () {
+        if (!SEL || !RUN || PHASE !== "shop") return;
+        SEL.rot = ((SEL.rot || 0) + 1) % 4;
+        if (SEL.source === "board") {
+          var it = RUN.board.items.find(function (x) { return x.uid === SEL.uid; });
+          if (it) {
+            if (E.canPlaceItem(RUN.board, DB, it.itemId, it.x, it.y, SEL.rot, it.uid)) {
+              it.rot = SEL.rot;
+            } else {
+              showToast("原地空間不足，已旋轉朝向，請點選空位放置");
+            }
+          }
+        }
+        playTone(580, 0.05, "sine", 0.06);
+        saveNow();
+      };
+      document.getElementById("btnSell").onclick = function () {
+        if (!SEL || !RUN || PHASE !== "shop") return;
+        var got = E.sellItem(RUN, DB, SEL.uid, SEL.source === "storage");
+        if (got > 0) {
+          showToast("已售出，獲得 " + got + " 🪙");
+          SEL = null;
+          playTone(720, 0.07, "triangle", 0.07);
+          updateHud();
+          renderShop();
+          saveNow();
+        }
+      };
+      window.addEventListener("resize", resizeCanvas);
+    }
+
+
+    document.addEventListener("DOMContentLoaded", async function () {
+      E = window.BACKPACK_ENGINE;
+      BRIDGE = window.RL_BRIDGE || null;
+      var required = ["classes", "items_a", "items_b", "items_c", "items_d", "meta"];
+      var drained = BRIDGE ? BRIDGE.drainParts("backpack", 1, required) : { accepted: {}, isComplete: false };
+      if (BRIDGE && !drained.isComplete) {
+        BRIDGE.showPackWarningBadge(drained);
+      }
+      DB = E.mergeDataParts(drained.isComplete ? drained.accepted : null);
+      SAVE = BRIDGE ? BRIDGE.load("backpack", getDefaultSave()) : getDefaultSave();
+      SPEED_MULT = (SAVE.settings && SAVE.settings.speed) || 1;
+      document.getElementById("btnSpeed").textContent = SPEED_MULT + "x";
+      if (BRIDGE) {
+        BRIDGE.renderBackButton({ gameId: "backpack", getState: getStateForSave, hubPath: "../../index.html" });
+        BRIDGE.bindAutoSave("backpack", getStateForSave);
+        BRIDGE.unlockAudio(getAudioCtx);
+      }
+      if (window.RL_ASSETS && typeof window.RL_ASSETS.create === "function") {
+        ASSETS = window.RL_ASSETS.create("backpack");
+        try { await ASSETS.preload(); } catch (e) {}
+      }
+      bindUiEvents();
+      renderTitle();
+      requestAnimationFrame(loop);
+    });
+  })();
+  </script>
 </body>
 </html>

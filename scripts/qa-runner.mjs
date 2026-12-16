@@ -337,7 +337,7 @@ function main() {
       const stage6 = { ok: true, registeredCount: registered.length };
 
       if (isEngineCore) {
-        const manifest = sandbox.window.ENGINE_MANIFEST;
+        const manifest = sandbox.window.ENGINE_MANIFEST || sandbox.ENGINE_MANIFEST;
         if (!manifest || typeof manifest !== 'object') {
           stage6.ok = false;
           stage6.error = 'engine-core.js did not export window.ENGINE_MANIFEST';

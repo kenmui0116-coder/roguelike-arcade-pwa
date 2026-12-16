@@ -414,14 +414,27 @@
     let manifest = { sprites: {}, backgrounds: {}, ui: {} };
     let ready = false;
 
+    const fileCache = Object.create(null);
+
     function loadImg(key, relFile) {
-      return new Promise(function (resolve) {
-        if (typeof Image === 'undefined') { resolve(false); return; }
+      if (fileCache[relFile]) {
+        return fileCache[relFile].then(function (img) {
+          if (img) images[key] = img;
+          return !!img;
+        });
+      }
+      const p = new Promise(function (resolve) {
+        if (typeof Image === 'undefined') { resolve(null); return; }
         const img = new Image();
         img.decoding = 'async';
-        img.onload = function () { images[key] = img; resolve(true); };
-        img.onerror = function () { resolve(false); };
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { resolve(null); };
         img.src = base + relFile;
+      });
+      fileCache[relFile] = p;
+      return p.then(function (img) {
+        if (img) images[key] = img;
+        return !!img;
       });
     }
 

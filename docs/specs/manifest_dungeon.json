@@ -1,0 +1,116 @@
+{
+  "gameId": "dungeon",
+  "schemaVersion": 1,
+  "triggers": [
+    "onAttack",
+    "onDamaged",
+    "onKill",
+    "onTurnStart",
+    "onEnterFloor",
+    "onUseItem",
+    "onCastSkill",
+    "onAltarPick"
+  ],
+  "effects": {
+    "dealDamage": {
+      "amount": "number[0,1e6]",
+      "scaleAtk": "number[0,10]",
+      "scaleSpell": "number[0,10]",
+      "dmgType": "enum",
+      "radius": "number[0,8]"
+    },
+    "heal": {
+      "amount": "number[0,1e6]",
+      "pctMaxHp": "number[0,1]"
+    },
+    "gainShield": {
+      "amount": "number[0,1e6]",
+      "pctMaxHp": "number[0,1]"
+    },
+    "applyPoison": {
+      "stacks": "number[1,50]",
+      "turns": "number[1,20]",
+      "dmgPerTurn": "number[1,1e5]"
+    },
+    "applyBurn": {
+      "stacks": "number[1,50]",
+      "turns": "number[1,20]",
+      "dmgPerTurn": "number[1,1e5]"
+    },
+    "applyFreeze": {
+      "turns": "number[1,10]"
+    },
+    "applyBleed": {
+      "stacks": "number[1,50]",
+      "turns": "number[1,20]",
+      "dmgPerTurn": "number[1,1e5]"
+    },
+    "applyStealth": {
+      "turns": "number[1,10]"
+    },
+    "teleport": {
+      "range": "number[1,12]",
+      "mode": "enum"
+    },
+    "summonAlly": {
+      "allyId": "string",
+      "hp": "number[1,1e6]",
+      "atk": "number[1,1e5]",
+      "turns": "number[1,30]"
+    },
+    "buffStat": {
+      "stat": "enum",
+      "flat": "number[-1e4,1e5]",
+      "pct": "number[-0.9,10]",
+      "turns": "number[0,50]"
+    },
+    "revealMap": {
+      "radius": "number[0,60]",
+      "fullFloor": "boolean"
+    },
+    "fuseAffix": {
+      "mode": "enum",
+      "bonusPct": "number[0,2]"
+    },
+    "grantGold": {
+      "amount": "number[-1e5,1e6]"
+    },
+    "grantRelic": {
+      "rarity": "enum",
+      "count": "number[1,5]"
+    }
+  },
+  "stats": [
+    "maxHp",
+    "maxMp",
+    "atk",
+    "def",
+    "critRate",
+    "critDmg",
+    "dodge",
+    "vision",
+    "speed",
+    "spellPower"
+  ],
+  "quotas": {
+    "classes": 4,
+    "biomes": 4,
+    "monsters": 28,
+    "bosses": 2,
+    "items": 24,
+    "affixes": 14,
+    "potions": 12,
+    "scrolls": 12,
+    "relics": 16,
+    "altars": 10,
+    "ascensions": 10,
+    "blessings": 10
+  },
+  "customEffects": [
+    "backstabCrit",
+    "chainArcane",
+    "corpseDetonate",
+    "blinkStrike",
+    "lifeDrainAura"
+  ]
+}

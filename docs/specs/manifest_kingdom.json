@@ -1,0 +1,121 @@
+{
+  "gameId": "kingdom",
+  "schemaVersion": 1,
+  "triggers": [
+    "onPlace",
+    "onLevelUp",
+    "onYearStart",
+    "onBattleStart",
+    "onTick",
+    "onAttack",
+    "onAllyDeath",
+    "onEnemyDeath",
+    "onYearEnd",
+    "onCitadelCast"
+  ],
+  "effects": {
+    "spawnSquad": {
+      "count": "number[1,500]",
+      "unitKey": "string"
+    },
+    "buffAdjacent": {
+      "stat": "enum",
+      "pct": "number[-0.9,10]",
+      "flat": "number[-100000,1000000]",
+      "permanent": "boolean"
+    },
+    "buffSelfPermanent": {
+      "stat": "enum",
+      "pct": "number[-0.9,10]",
+      "flat": "number[-100000,1000000]"
+    },
+    "dealAoeDamage": {
+      "amount": "number[0,10000000]",
+      "radius": "number[10,600]",
+      "scaleAtk": "number[0,50]"
+    },
+    "chainDamage": {
+      "amount": "number[0,10000000]",
+      "jumps": "number[1,12]",
+      "falloff": "number[0.1,1]"
+    },
+    "healAllies": {
+      "amount": "number[0,10000000]",
+      "pctMaxHp": "number[0,1]",
+      "radius": "number[10,800]"
+    },
+    "grantShield": {
+      "amount": "number[0,10000000]",
+      "pctMaxHp": "number[0,2]",
+      "duration": "number[0.5,60]"
+    },
+    "applyPoison": {
+      "dps": "number[0,1000000]",
+      "duration": "number[0.5,30]",
+      "stacks": "number[1,50]"
+    },
+    "applySlow": {
+      "pct": "number[0.05,0.85]",
+      "duration": "number[0.5,20]"
+    },
+    "applyThorns": {
+      "pct": "number[0.05,5]",
+      "flat": "number[0,100000]"
+    },
+    "lifesteal": {
+      "pct": "number[0.05,2]"
+    },
+    "gainGold": {
+      "amount": "number[1,1000000]",
+      "pctInterest": "number[0,1]"
+    },
+    "goldToAtkSpeed": {
+      "goldCost": "number[1,100000]",
+      "pct": "number[0.01,5]"
+    },
+    "summonOnDeath": {
+      "count": "number[1,50]",
+      "unitKey": "string",
+      "hpPct": "number[0.1,2]"
+    },
+    "grantRandomLoot": {
+      "goldMin": "number[0,100000]",
+      "goldMax": "number[0,1000000]",
+      "cardChance": "number[0,1]"
+    },
+    "expandGrid": {
+      "targetSize": "number[3,6]"
+    },
+    "cloneSquad": {
+      "copies": "number[1,5]",
+      "statPct": "number[0.2,1.5]"
+    }
+  },
+  "stats": [
+    "hp",
+    "atk",
+    "atkSpeed",
+    "range",
+    "moveSpeed",
+    "count",
+    "armor",
+    "critRate",
+    "cdr"
+  ],
+  "quotas": {
+    "kings": 12,
+    "cardsPerKing": 7,
+    "citadelSkills": 12,
+    "decrees": 24,
+    "relics": 20,
+    "ascensions": 10,
+    "metaTalents": 10
+  },
+  "customEffects": [
+    "backlineAssassinate",
+    "timeFreezeField",
+    "doubleYearGrowth",
+    "resurrectFallen",
+    "recastSpellEcho"
+  ]
+}
